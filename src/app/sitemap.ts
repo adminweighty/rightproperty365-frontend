@@ -3,10 +3,9 @@ import { getCuratedListingPages } from "@/lib/api/server/curated";
 import { getDirectoryKinds } from "@/lib/api/server/directory";
 import { getSitemapEntries } from "@/lib/api/server/listings";
 import { load } from "@/lib/api/server/load";
-import { getPricingMarkets } from "@/lib/api/server/packages";
+import { getPricing } from "@/lib/api/server/pricing";
 import { getCatalogue } from "@/lib/api/server/reference";
 import { LEGAL_INDEX_PATH, legalDocuments } from "@/lib/legal";
-import { pricingPath } from "@/lib/packages";
 import { absoluteUrl, listingPath, profilePath } from "@/lib/seo";
 import { developmentPath, developmentsPath } from "@/lib/developments";
 
@@ -32,7 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       getCatalogue(),
       getSitemapEntries(),
       getDirectoryKinds(),
-      getPricingMarkets(),
+      getPricing(),
     ]);
     return { entries, kinds, pricing, curated: await getCuratedListingPages(catalogue) };
   });
@@ -73,10 +72,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: project.updated_at,
     })),
     { url: absoluteUrl("/faq") },
-    // The pricing pages exist only for countries with active packages (docs/seo.md).
-    ...(pricing.length > 0
-      ? [{ url: absoluteUrl("/pricing") }, ...pricing.map(({ market }) => ({ url: absoluteUrl(pricingPath(market.code)) }))]
-      : []),
+    // The pricing page is listed only when there are packages to show (docs/seo.md).
+    ...(pricing.packages.length > 0 ? [{ url: absoluteUrl("/pricing") }] : []),
     { url: absoluteUrl("/analytics-definitions") },
     { url: absoluteUrl("/verify") },
     { url: absoluteUrl(LEGAL_INDEX_PATH) },

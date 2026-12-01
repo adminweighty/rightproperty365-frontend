@@ -52,7 +52,7 @@ type Props = {
 type Loaded = { featureCodes: FeatureCode[]; roles: string[]; plan: SubscriptionPlan | null };
 
 type FeatureDraft = { value: string; unlimited: boolean };
-type PriceRow = { key: string; currency: string; quarterly: string; yearly: string };
+type PriceRow = { key: string; currency: string; quarterly: string; yearly: string; /** Founding prices beside the standard ones (API 0.63.0). */ foundingQuarterly: string; foundingYearly: string };
 type BenefitRow = { key: string; text: string };
 
 type Draft = {
@@ -89,9 +89,14 @@ function toDraft(plan: SubscriptionPlan | null, codes: FeatureCode[]): Draft {
   }
   const byCurrency = new Map<string, PriceRow>();
   for (const price of plan?.prices ?? []) {
-    const row = byCurrency.get(price.currency_code) ?? { key: rowKey(), currency: price.currency_code, quarterly: "", yearly: "" };
-    if (price.period === "QUARTERLY") row.quarterly = price.amount;
-    else row.yearly = price.amount;
+    const row = byCurrency.get(price.currency_code) ?? { key: rowKey(), currency: price.currency_code, quarterly: "", yearly: "", foundingQuarterly: "", foundingYearly: "" };
+    if (price.period === "QUARTERLY") {
+      row.quarterly = price.amount;
+      row.foundingQuarterly = price.founding_amount ?? "";
+    } else {
+      row.yearly = price.amount;
+      row.foundingYearly = price.founding_amount ?? "";
+    }
     byCurrency.set(price.currency_code, row);
   }
   return {
@@ -101,7 +106,7 @@ function toDraft(plan: SubscriptionPlan | null, codes: FeatureCode[]): Draft {
     roles: plan?.eligible_roles ?? [],
     features,
     benefits: (plan?.benefits ?? []).map((text) => ({ key: rowKey(), text })),
-    prices: byCurrency.size > 0 ? [...byCurrency.values()] : [{ key: rowKey(), currency: "USD", quarterly: "", yearly: "" }],
+    prices: byCurrency.size > 0 ? [...byCurrency.values()] : [{ key: rowKey(), currency: "USD", quarterly: "", yearly: "", foundingQuarterly: "", foundingYearly: "" }],
     sortOrder: plan ? String(plan.sort_order) : "",
     packageCode: plan?.package_code ?? "",
   };
@@ -155,17 +160,30 @@ function validate(draft: Draft, hadPackageCode = false): { input: SubscriptionPl
       continue;
     }
     seen.add(row.currency);
-    for (const [period, amount] of [
-      ["QUARTERLY", quarterly],
-      ["YEARLY", yearly],
+    for (const [period, amount, founding] of [
+      ["QUARTERLY", quarterly, row.foundingQuarterly.trim()],
+      ["YEARLY", yearly, row.foundingYearly.trim()],
     ] as const) {
-      if (!amount) continue;
-      const cents = toCents(amount);
-      if (!AMOUNT_PATTERN.test(amount) || cents === null || cents <= 0) {
-        errors.prices ??= `${row.currency} ${period === "QUARTERLY" ? "quarterly" : "yearly"}: enter an amount above 0 with at most two decimals, for example 30.00.`;
+      const words = period === "QUARTERLY" ? "quarterly" : "yearly";
+      if (!amount) {
+        if (founding) errors.prices ??= `${row.currency} ${words}: enter the price before its founding price.`;
         continue;
       }
-      prices.push({ currency_code: row.currency, period, amount });
+      const cents = toCents(amount);
+      if (!AMOUNT_PATTERN.test(amount) || cents === null || cents <= 0) {
+        errors.prices ??= `${row.currency} ${words}: enter an amount above 0 with at most two decimals, for example 30.00.`;
+        continue;
+      }
+      if (!founding) {
+        prices.push({ currency_code: row.currency, period, amount });
+        continue;
+      }
+      const foundingCents = toCents(founding);
+      if (!AMOUNT_PATTERN.test(founding) || foundingCents === null || foundingCents <= 0 || foundingCents >= cents) {
+        errors.prices ??= `${row.currency} ${words} founding price: enter an amount above 0 and below the price.`;
+        continue;
+      }
+      prices.push({ currency_code: row.currency, period, amount, founding_amount: founding });
     }
   }
   if (prices.length === 0) errors.prices ??= "Enter at least one price: a quarterly or a yearly amount in one currency.";
@@ -392,27 +410,12 @@ function Form({
               aria-describedby={fieldDescribedBy("plan-sort", { hint: "x", error: errors.sort_order })}
             />
           </Field>
-          <Field
-            id="plan-package"
-            label="Listing package code"
-            optional
-            hint="The code of a listing package, for example BUSINESS. When a subscription to this plan is paid, the subscriber gets that package of their country for the paid period, if it is active there. Leave it empty to grant none."
-            error={errors.package_code}
-            className="sm:max-w-md"
-          >
-            <Input
-              id="plan-package"
-              value={draft.packageCode}
-              maxLength={32}
-              autoComplete="off"
-              spellCheck={false}
-              autoCapitalize="characters"
-              disabled={readOnly}
-              onChange={(event) => set({ packageCode: event.target.value.toUpperCase() })}
-              aria-invalid={Boolean(errors.package_code)}
-              aria-describedby={fieldDescribedBy("plan-package", { hint: "x", error: errors.package_code })}
-            />
-          </Field>
+          {draft.packageCode && (
+            <p className="text-sm text-muted">
+              The listing limit below is enforced as listing package <span className="font-mono text-ink">{draft.packageCode}</span>, which follows this
+              package automatically.
+            </p>
+          )}
         </Card>
 
         <fieldset
@@ -545,12 +548,13 @@ function Form({
         >
           <legend className={cn(legendClass, "px-1")}>Prices</legend>
           <p className="text-sm text-muted">
-            One row per currency. Quarterly is for 3 months, yearly for a year. Either may be left empty, but the plan needs at
-            least one price. Professionals see the price in their country&apos;s currency.
+            One row per currency. Quarterly is for 3 months, yearly for a year. Either may be left empty, but the package needs at
+            least one price. A country with no price in its own currency is invoiced the US dollar price. A founding price is
+            what the first subscribers pay while the founding offer is on; it must be below the price.
           </p>
           <ul className="mt-3 space-y-4">
             {draft.prices.map((row, index) => (
-              <li key={row.key} className="grid gap-3 rounded-md bg-sunken p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+              <li key={row.key} className="grid gap-3 rounded-md bg-sunken p-3 sm:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_1fr_1fr_auto] xl:items-end">
                 <Field id={`price-${row.key}-currency`} label="Currency">
                   <SearchableSelect
                     id={`price-${row.key}-currency`}
@@ -574,6 +578,18 @@ function Form({
                     }
                   />
                 </Field>
+                <Field id={`price-${row.key}-fq`} label="Founding quarterly" optional>
+                  <Input
+                    id={`price-${row.key}-fq`}
+                    inputMode="decimal"
+                    placeholder="199.00"
+                    value={row.foundingQuarterly}
+                    disabled={readOnly}
+                    onChange={(event) =>
+                      set({ prices: draft.prices.map((item) => (item.key === row.key ? { ...item, foundingQuarterly: event.target.value } : item)) })
+                    }
+                  />
+                </Field>
                 <Field id={`price-${row.key}-y`} label="Yearly" optional>
                   <Input
                     id={`price-${row.key}-y`}
@@ -583,6 +599,18 @@ function Form({
                     disabled={readOnly}
                     onChange={(event) =>
                       set({ prices: draft.prices.map((item) => (item.key === row.key ? { ...item, yearly: event.target.value } : item)) })
+                    }
+                  />
+                </Field>
+                <Field id={`price-${row.key}-fy`} label="Founding yearly" optional>
+                  <Input
+                    id={`price-${row.key}-fy`}
+                    inputMode="decimal"
+                    placeholder="759.00"
+                    value={row.foundingYearly}
+                    disabled={readOnly}
+                    onChange={(event) =>
+                      set({ prices: draft.prices.map((item) => (item.key === row.key ? { ...item, foundingYearly: event.target.value } : item)) })
                     }
                   />
                 </Field>
@@ -599,7 +627,7 @@ function Form({
             <Button
               variant="secondary"
               className="mt-3"
-              onClick={() => set({ prices: [...draft.prices, { key: rowKey(), currency: "", quarterly: "", yearly: "" }] })}
+              onClick={() => set({ prices: [...draft.prices, { key: rowKey(), currency: "", quarterly: "", yearly: "", foundingQuarterly: "", foundingYearly: "" }] })}
             >
               <Plus className="size-4" aria-hidden="true" />
               Add a currency

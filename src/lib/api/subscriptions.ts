@@ -21,7 +21,19 @@ export type FeatureCode = "MAX_ACTIVE_LISTINGS" | "MAX_FEATURED_LISTINGS" | "MAX
 
 export type PlanFeature = { code: FeatureCode; label?: string; /** null is unlimited. */ limit: number | null };
 /** `amount` is a decimal string ("30.00"). */
-export type PlanPrice = { currency_code: string; period: SubscriptionPeriod; amount: string };
+export type PlanPrice = {
+  currency_code: string;
+  period: SubscriptionPeriod;
+  amount: string;
+  /** The founding price beside the standard one (API 0.63.0); absent when there is none. Below `amount`. */
+  founding_amount?: string;
+};
+
+/** The founding offer (API 0.63.0): the first `places` subscribers pay the founding price and keep it for `lock_months`. */
+export type FoundingOffer = { enabled: boolean; places: number; places_left: number; taken: number; lock_months: number };
+
+/** `GET /v1/pricing` (API 0.63.0): the pricing packages on offer, the same in every country. */
+export type Pricing = { packages: SubscriptionPlan[]; founding: FoundingOffer; payment_note: string };
 
 export type SubscriptionPlan = {
   id: string;
@@ -71,6 +83,8 @@ export type Subscription = {
   invoice_number: string;
   plan_id: string;
   plan_name: string;
+  /** Invoiced at the founding price (API 0.63.0). */
+  founding?: boolean;
   period: SubscriptionPeriod;
   /** As of the answer: an ACTIVE one past its end is EXPIRED. ACTIVE with a future `starts_at` is a paid renewal. */
   status: SubscriptionStatus;
@@ -252,6 +266,15 @@ export type AdminPlans = { plans: SubscriptionPlan[]; feature_codes: FeatureCode
 
 export const adminListPlans = (includeRetired = true) =>
   apiFetch<AdminPlans>(`/v1/admin/subscription-plans${includeRetired ? "" : "?include_retired=false"}`, { cache: "no-store" });
+
+/** The founding offer (API 0.63.0). Read like the plans; changed by SUPER_ADMIN and FINANCE_ADMIN. */
+export const adminGetFounding = () => apiFetch<FoundingOffer>("/v1/admin/founding-offer", { cache: "no-store" });
+
+export const adminSetFounding = (input: { enabled?: boolean; places?: number; lock_months?: number }) =>
+  apiFetch<FoundingOffer>("/v1/admin/founding-offer", { method: "PUT", body: input });
+
+/** The packages on offer and the founding offer, for a signed-in page (the public pricing page reads it on the server). */
+export const getPricing = () => apiFetch<Pricing>("/v1/pricing", { cache: "no-store" });
 
 export const adminGetPlan = (id: string) =>
   apiFetch<{ plan: SubscriptionPlan }>(`/v1/admin/subscription-plans/${id}`, { cache: "no-store" });

@@ -280,7 +280,14 @@ function Plans({
                             <dd className="font-semibold tabular-nums text-ink">
                               {prices.length === 0
                                 ? "Not offered"
-                                : prices.map((price) => <span key={price!.currency_code} className="block">{formatAmount(price!.amount, price!.currency_code)}</span>)}
+                                : prices.map((price) => (
+                                    <span key={price!.currency_code} className="block">
+                                      {formatAmount(price!.amount, price!.currency_code)}
+                                      {price!.founding_amount && (
+                                        <span className="block text-xs font-normal text-muted">Founding price {formatAmount(price!.founding_amount, price!.currency_code)}, while places last</span>
+                                      )}
+                                    </span>
+                                  ))}
                             </dd>
                           </div>
                         );

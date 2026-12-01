@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { RoleGate } from "@/components/admin/admin-gate";
+import { FoundingOfferCard } from "@/components/admin/founding-offer-card";
 import { BackLink, ChipNav, EmptyState, LoadError, LoadingBlock } from "@/components/portal/portal-ui";
 import { useApi } from "@/components/portal/use-api";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +38,13 @@ export function listingLimitText(plan: Pick<SubscriptionPlan, "features">): stri
   return feature.limit === null ? "Unlimited" : String(feature.limit);
 }
 
+/** "Founding USD 199.00 quarterly" for the prices that have a founding price. */
+const foundingText = (plan: SubscriptionPlan) =>
+  plan.prices
+    .filter((price) => price.founding_amount)
+    .map((price) => `Founding ${formatAmount(price.founding_amount!, price.currency_code)} ${price.period === "QUARTERLY" ? "quarterly" : "yearly"}`)
+    .join(", ");
+
 function Plans({ user, roleLabels }: { user: User; roleLabels: Record<string, string> }) {
   const params = useSearchParams();
   const filter = FILTERS.find((item) => item.key === params.get("status")) ?? FILTERS[0];
@@ -50,10 +58,11 @@ function Plans({ user, roleLabels }: { user: User; roleLabels: Record<string, st
       <BackLink href="/admin">Administration</BackLink>
       <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl">Subscription plans</h1>
+          <h1 className="text-4xl">Pricing packages</h1>
           <p className="mt-2 max-w-2xl text-muted">
-            What professionals can subscribe to, with a price per currency for 3 months or a year. A retired plan is no
-            longer offered; subscriptions already taken run to their end.
+            What agencies and professionals subscribe to: the price for 3 months or a year, how many listings can be live at
+            once, and what is included. The same in every country. A retired package is no longer offered; subscriptions
+            already taken run to their end.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -63,14 +72,15 @@ function Plans({ user, roleLabels }: { user: User; roleLabels: Record<string, st
           {manages && (
             <ButtonLink href={`${PATH}/new`}>
               <Plus className="size-4" aria-hidden="true" />
-              New plan
+              New package
             </ButtonLink>
           )}
         </div>
       </div>
+      <FoundingOfferCard canEdit={manages} />
       <div className="mt-8">
         <ChipNav
-          label="Plan status"
+          label="Package status"
           items={FILTERS.map((item) => ({
             key: item.key,
             href: item.key === "all" ? PATH : `${PATH}?status=${item.key}`,
@@ -80,12 +90,12 @@ function Plans({ user, roleLabels }: { user: User; roleLabels: Record<string, st
         />
       </div>
       <div className="mt-6">
-        {state.status === "loading" && <LoadingBlock label="Loading the plans" rows={3} />}
+        {state.status === "loading" && <LoadingBlock label="Loading the packages" rows={3} />}
         {state.status === "error" && <LoadError failure={state.failure} onRetry={reload} />}
         {state.status === "ready" && plans.length === 0 && (
           <EmptyState
-            title="No plans here"
-            action={manages ? <ButtonLink href={`${PATH}/new`} variant="secondary">Create a plan</ButtonLink> : undefined}
+            title="No packages here"
+            action={manages ? <ButtonLink href={`${PATH}/new`} variant="secondary">Create a package</ButtonLink> : undefined}
           />
         )}
         {plans.length > 0 && (
@@ -106,8 +116,8 @@ function Plans({ user, roleLabels }: { user: User; roleLabels: Record<string, st
                     </p>
                     <p className="text-sm text-ink">{pricesText(plan) || "No prices"}</p>
                     <p className="text-xs text-subtle">
-                      Active listings: {listingLimitText(plan)}
-                      {plan.package_code && ` · Listing package: ${plan.package_code}`}
+                      Live listings: {listingLimitText(plan)}
+                      {foundingText(plan) && ` · ${foundingText(plan)}`}
                     </p>
                   </div>
                   <ButtonLink href={`${PATH}/${plan.id}`} size="sm" variant="secondary">
@@ -127,7 +137,7 @@ function Plans({ user, roleLabels }: { user: User; roleLabels: Record<string, st
 /** `/admin/subscription-plans` (read: SUPER_ADMIN, FINANCE_ADMIN, PLATFORM_ADMIN, SUPPORT). */
 export function PlanList({ roleLabels }: { roleLabels: Record<string, string> }) {
   return (
-    <RoleGate roles={SUBSCRIPTION_READ_ROLES} what="the subscription plans">
+    <RoleGate roles={SUBSCRIPTION_READ_ROLES} what="the pricing packages">
       {(user) => <Plans user={user} roleLabels={roleLabels} />}
     </RoleGate>
   );
