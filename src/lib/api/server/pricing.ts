@@ -11,6 +11,8 @@ export async function getPricing(): Promise<Pricing> {
   "use cache";
   cacheLife("minutes");
   cacheTag("packages");
-  const { data } = await apiGet<Pricing>("/v1/pricing");
+  // An API from before 0.63.0 has no such route: no packages to show, and the page says so.
+  const { status, data } = await apiGet<Pricing>("/v1/pricing", [404]);
+  if (status !== 200) return { packages: [], founding: { enabled: false, places: 0, places_left: 0, taken: 0, lock_months: 0 }, payment_note: "" };
   return data;
 }
