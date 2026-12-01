@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CountUp } from "@/components/motion/count-up";
 import { useApi } from "@/components/portal/use-api";
+import { ExportButtons } from "@/components/ui/export-buttons";
 import type { AnalyticsDay, AnalyticsReport, AnalyticsTotals } from "@/lib/api/analytics";
 import { columnLayout, dayLong, dayShort, fillDays, formatCount, niceScale, seriesSummary, yFor } from "@/lib/analytics/report";
 import { cn } from "@/lib/cn";
@@ -92,6 +93,7 @@ export function DashboardTabs({ tabs, label }: { tabs: DashboardTab[]; label: st
 
   return (
     <div>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 print:hidden">
       <div
         role="tablist"
         aria-label={label}
@@ -137,6 +139,10 @@ export function DashboardTabs({ tabs, label }: { tabs: DashboardTab[]; label: st
           })}
         </div>
       </div>
+      <ExportButtons name={`dashboard-${active.id}`} />
+      </div>
+      {/* On paper the tab row is gone, so the page says which part this is. */}
+      <p className="hidden text-lg font-semibold text-ink print:block">{active.label}</p>
       <div role="tabpanel" id={`${base}-panel-${active.id}`} aria-labelledby={`${base}-tab-${active.id}`} tabIndex={-1} className="mt-6 space-y-6 outline-none">
         {active.content}
       </div>
@@ -264,7 +270,7 @@ export const hasDaily = (report: AnalyticsReport, metric: Metric) => report.dail
  * One measure per day as columns: the total large above the plot, the day
  * under the pointer (or finger) read out, and the figures as a table.
  */
-export function MetricPerDayChart({ report, metric, title, noun, href, hrefLabel, height = 260, className }: { report: AnalyticsReport; metric: Metric; title: string; noun: { one: string; many: string }; href?: string; hrefLabel?: string; height?: number; className?: string }) {
+export function MetricPerDayChart({ report, metric, title, noun, href, hrefLabel, height = 260, className, kind = "columns" }: { report: AnalyticsReport; metric: Metric; title: string; noun: { one: string; many: string }; href?: string; hrefLabel?: string; height?: number; className?: string; /** Columns for counts that are few per day; a line for a busier measure, where the shape over time is the point. */ kind?: "columns" | "line" }) {
   const titleId = useId();
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
@@ -278,6 +284,11 @@ export function MetricPerDayChart({ report, metric, title, noun, href, hrefLabel
   const labelled = new Set(days.length <= 3 ? days.map((_, index) => index) : [0, Math.floor((days.length - 1) / 2), days.length - 1]);
   const hovered = hover !== null ? days[hover] : null;
   const word = (count: number) => (count === 1 ? noun.one : noun.many);
+  // The line runs through the middle of each day's slot.
+  const slotWidth = days.length > 0 ? plotWidth / days.length : 0;
+  const points = days.map((day, index) => ({ x: index * slotWidth + slotWidth / 2, y: yFor(valueOf(day), scale.max, height) }));
+  const linePath = points.map((point, index) => `${index === 0 ? "M" : "L"}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join("");
+  const areaPath = points.length > 1 ? `${linePath}L${points[points.length - 1].x.toFixed(1)},${height}L${points[0].x.toFixed(1)},${height}Z` : "";
 
   return (
     <section aria-labelledby={titleId} className={cn(card, "h-full p-5 sm:p-6", className)}>
@@ -318,11 +329,24 @@ export function MetricPerDayChart({ report, metric, title, noun, href, hrefLabel
                     );
                   })}
                   <g transform={`translate(${AXIS_WIDTH} 0)`}>
+                    {kind === "line" && points.length > 1 && (
+                      <>
+                        <path d={areaPath} className="fill-primary opacity-10" />
+                        <path d={linePath} fill="none" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" className="stroke-primary" />
+                      </>
+                    )}
+                    {kind === "line" && hover !== null && points[hover] && (
+                      <>
+                        <line x1={points[hover].x} x2={points[hover].x} y1={0} y2={height} className="stroke-line-strong" strokeWidth={1} />
+                        {/* A ring in the card's colour keeps the dot clear of the line under it. */}
+                        <circle cx={points[hover].x} cy={points[hover].y} r={6} className="fill-primary stroke-surface" strokeWidth={2} />
+                      </>
+                    )}
                     {bars.map((bar, index) => {
                       const slot = plotWidth / days.length;
                       return (
                         <g key={days[index].date}>
-                          {bar.height > 0 && (
+                          {kind === "columns" && bar.height > 0 && (
                             <path d={roundedTop(bar.x, bar.y, bar.width, bar.height, Math.min(4, bar.width / 2))} className={cn("fill-primary transition-opacity", hover !== null && hover !== index && "opacity-45")} />
                           )}
                           {/* A hit area the full height of the plot, wider than thin columns. */}
@@ -374,6 +398,103 @@ export function MetricPerDayChart({ report, metric, title, noun, href, hrefLabel
         </details>
       )}
     </section>
+  );
+}
+
+// ---- Parts of a whole -----------------------------------------------------------------------
+
+/**
+ * The colours of a donut's parts, in a fixed order (never by size, so a part
+ * keeps its colour when the figures change): the brand indigo, then four
+ * hues chosen to stay apart for people with colour-vision differences
+ * (checked with the data-viz palette validator on a white card). Three of
+ * them are light against white, which is why every part is also named with
+ * its number in the list beside the ring. "Other" is always grey.
+ */
+const PART_COLOURS = ["#4a2fe0", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"];
+const OTHER_COLOUR = "#8b90a0";
+const MAX_PARTS = 5;
+
+/** At most five parts: the four largest and the rest as "Other" when there are more. Parts of zero are dropped. */
+function partsOf(items: BarItem[]): (BarItem & { colour: string })[] {
+  const shown = items.filter((item) => item.value > 0);
+  const sorted = [...shown].sort((a, b) => b.value - a.value);
+  const keep = sorted.length > MAX_PARTS ? sorted.slice(0, MAX_PARTS - 1) : sorted;
+  // Colours follow the caller's order, so "Phones" is the same colour on every dashboard.
+  const ordered = shown.filter((item) => keep.includes(item)).map((item, index) => ({ ...item, colour: PART_COLOURS[index % PART_COLOURS.length] }));
+  const rest = sorted.slice(keep.length).reduce((sum, item) => sum + item.value, 0);
+  return rest > 0 ? [...ordered, { key: "other", label: "Other", value: rest, colour: OTHER_COLOUR }] : ordered;
+}
+
+/**
+ * One whole split into a few parts, as a ring with the total in the middle
+ * and, beside it, each part's name, number and share. For up to five parts
+ * that add up to something meaningful (devices, sources, statuses); a
+ * comparison of many things is ranked bars instead. The ring is decoration
+ * for a screen reader: the list carries every figure.
+ */
+export function DonutChart({ title, intro, items, totalLabel, href, hrefLabel }: { title: string; intro?: string; items: BarItem[]; /** What the total in the middle counts: "views", "requests". */ totalLabel: string; href?: string; hrefLabel?: string }) {
+  const [hover, setHover] = useState<string | null>(null);
+  const parts = partsOf(items);
+  const total = parts.reduce((sum, part) => sum + part.value, 0);
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
+  // A small gap in the card's colour between neighbours, so two parts never touch.
+  const gap = parts.length > 1 ? 3 : 0;
+  const lengthOf = (value: number) => (total > 0 ? (value / total) * circumference : 0);
+  // Each part starts where the ones before it end.
+  const arcs = parts.map((part, index) => ({
+    ...part,
+    dash: Math.max(0, lengthOf(part.value) - gap),
+    start: parts.slice(0, index).reduce((sum, earlier) => sum + lengthOf(earlier.value), 0),
+  }));
+  const focus = parts.find((part) => part.key === hover) ?? null;
+
+  return (
+    <Panel title={title} intro={intro} href={href} hrefLabel={hrefLabel}>
+      <div className="mt-5 flex flex-col items-center gap-6 sm:flex-row sm:items-center">
+        <div className="relative size-44 shrink-0">
+          <svg viewBox="0 0 140 140" className="size-full -rotate-90" aria-hidden="true">
+            <circle cx={70} cy={70} r={radius} fill="none" strokeWidth={20} className="stroke-sunken" />
+            {arcs.map((arc) => (
+              <circle
+                key={arc.key}
+                cx={70}
+                cy={70}
+                r={radius}
+                fill="none"
+                stroke={arc.colour}
+                strokeWidth={hover === arc.key ? 24 : 20}
+                strokeDasharray={`${arc.dash} ${circumference - arc.dash}`}
+                strokeDashoffset={-arc.start}
+                className={cn("transition-[stroke-width,opacity] duration-150", hover !== null && hover !== arc.key && "opacity-40")}
+                onPointerEnter={() => setHover(arc.key)}
+                onPointerLeave={() => setHover(null)}
+              />
+            ))}
+          </svg>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span className="text-2xl font-bold tabular-nums tracking-tight text-ink">{formatCount(focus ? focus.value : total)}</span>
+            <span className="max-w-24 text-xs leading-tight text-muted">{focus ? focus.label : totalLabel}</span>
+          </div>
+        </div>
+        <ul className="w-full min-w-0 flex-1 space-y-1">
+          {parts.map((part) => (
+            <li
+              key={part.key}
+              className={cn("flex items-center gap-3 rounded-md px-2 py-1.5 transition-colors", hover === part.key && "bg-sunken")}
+              onPointerEnter={() => setHover(part.key)}
+              onPointerLeave={() => setHover(null)}
+            >
+              <span aria-hidden="true" className="size-3 shrink-0 rounded-sm" style={{ backgroundColor: part.colour }} />
+              <span className="min-w-0 flex-1 break-words text-sm text-ink">{part.label}</span>
+              <span className="text-sm font-bold tabular-nums text-ink">{formatCount(part.value)}</span>
+              <span className="w-12 text-right text-xs tabular-nums text-muted">{total > 0 ? `${Math.round((part.value / total) * 100)}%` : ""}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </Panel>
   );
 }
 

@@ -25,6 +25,7 @@ import {
   isSignInChallenge,
   secondsLeft,
 } from "../src/lib/sign-in-code.ts";
+import { csvCell, fileSlug, toCsv } from "../src/lib/csv.ts";
 import {
   isDay,
   nextDay,
@@ -183,4 +184,17 @@ test("the customer's status filter", () => {
   assert.deepEqual(parseStatusFilter(params("status=CONTACTED")), { page: 1 }, "a lead stage is not a customer status");
   assert.equal(statusFilterSearch({ status: "CLOSED", page: 1 }), "?status=CLOSED");
   assert.equal(statusFilterSearch({ page: 3 }), "?page=3");
+});
+
+test("report exports: CSV cells are quoted and can never run as a formula", () => {
+  assert.equal(csvCell("Plain"), "Plain");
+  assert.equal(csvCell(12), "12");
+  assert.equal(csvCell(null), "");
+  assert.equal(csvCell('Flat 2, "The Lodge"'), '"Flat 2, ""The Lodge"""');
+  assert.equal(csvCell("=SUM(A1:A9)"), "'=SUM(A1:A9)", "a formula typed by a customer is kept as text");
+  assert.equal(csvCell("-5 after discount"), "'-5 after discount");
+  assert.equal(csvCell(-5), "-5", "a real negative number stays a number");
+  assert.equal(toCsv([["Day", "Views"], ["2026-12-01", 7]]), "Day,Views\r\n2026-12-01,7\r\n");
+  assert.equal(fileSlug("Listing analytics 2026-11-02 to 2026-12-01"), "listing-analytics-2026-11-02-to-2026-12-01");
+  assert.equal(fileSlug("///"), "report");
 });

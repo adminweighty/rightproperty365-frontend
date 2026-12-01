@@ -1,6 +1,8 @@
 "use client";
 
 import { Download } from "lucide-react";
+import { ExportButtons } from "@/components/ui/export-buttons";
+import type { CsvRow } from "@/lib/csv";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useState, type FormEvent } from "react";
 import { RoleGate } from "@/components/admin/admin-gate";
@@ -148,6 +150,20 @@ function SectionTable({
       </Card>
     </section>
   );
+}
+
+/** The counts of the report as spreadsheet rows: one block per section, then the money received. */
+function summaryCsv(summary: ReportSummary): CsvRow[] {
+  const rows: CsvRow[] = [["Report", summary.from, summary.to], []];
+  for (const section of SECTIONS) {
+    const part = summary[section.key];
+    rows.push([section.title, "Country", "Count"]);
+    for (const row of part.rows) rows.push([GROUP_WORDS[row.group] ?? row.group, row.market_code ?? "", row.count]);
+    rows.push(["Total", "", part.total], []);
+  }
+  rows.push(["Money received", "Country", "Payments", "Total"]);
+  for (const row of summary.revenue) rows.push([row.currency_code, row.market_code ?? "", row.payments, row.total]);
+  return rows;
 }
 
 function Downloads({ user, range }: { user: User; range: ReportRange }) {
@@ -396,6 +412,8 @@ function Reports({ user, countries, roleLabels }: { user: User; countries: Count
                 )}
               </Card>
             </section>
+
+            <ExportButtons name={`report-${data.from}-to-${data.to}`} csv={() => summaryCsv(data)} />
 
             <Downloads user={user} range={range} />
 

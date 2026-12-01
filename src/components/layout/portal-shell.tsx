@@ -49,7 +49,7 @@ const current = "bg-primary-soft font-semibold text-primary-ink";
 function PortalSidebar({ portal }: { portal: Portal }) {
   const pathname = usePathname();
   return (
-    <aside className="hidden w-64 shrink-0 border-r border-line bg-surface lg:block">
+    <aside data-portal-sidebar className="hidden w-64 shrink-0 border-r border-line bg-surface lg:block">
       {/* Stays in view under the sticky header while the page scrolls, and scrolls itself when it is taller than the window. */}
       <nav aria-label={portal.kind === "admin" ? "Administration" : "Your portal"} className="sticky top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto px-3 py-5">
         <Link href={portal.home} aria-current={pathname === portal.home ? "page" : undefined} className={cn(item, "gap-3 font-semibold", pathname === portal.home ? current : "text-ink hover:bg-sunken")}>

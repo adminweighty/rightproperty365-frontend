@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { EmptyState, formatWhen } from "@/components/portal/portal-ui";
 import { Button } from "@/components/ui/button";
+import { ExportButtons } from "@/components/ui/export-buttons";
+import type { CsvRow } from "@/lib/csv";
 import { Card } from "@/components/ui/card";
 import { Field, fieldDescribedBy, Input } from "@/components/ui/field";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -525,15 +527,48 @@ export function NoViewsYet({ children }: { children?: ReactNode }) {
   );
 }
 
+/** The report as spreadsheet rows: the totals, then each day, then where views came from and the devices. */
+function analyticsCsv(report: AnalyticsReport): CsvRow[] {
+  const { totals } = report;
+  const days = fillDays<AnalyticsDay>(report.daily, report.from, report.to, (date) => ({ date }));
+  return [
+    ["Listing analytics", report.from ?? "", report.to ?? ""],
+    [],
+    ["Total", "Value"],
+    ["Listing views", totals.views],
+    ["Unique views", totals.unique_views],
+    ["Seen in lists", totals.impressions],
+    ["Contact clicks", totals.contact_clicks],
+    ["Saves", totals.saves],
+    ["Enquiries", totals.enquiries],
+    ["Video plays", totals.video_plays],
+    ["Viewing requests", totals.viewing_requests],
+    ["Viewings confirmed", totals.appointments_confirmed],
+    ["Relisted", totals.relists],
+    [],
+    ["Day", "Listing views", "Unique views", "Seen in lists", "Enquiries"],
+    ...days.map((day): CsvRow => [day.date, day.views ?? 0, day.unique_views ?? 0, day.impressions ?? 0, day.enquiries ?? 0]),
+    [],
+    ["Where views came from", "Views"],
+    ...breakdown(report.sources, SOURCE_LABELS).map((row): CsvRow => [row.label, row.count]),
+    [],
+    ["Device", "Views"],
+    ...breakdown(report.devices, DEVICE_LABELS).map((row): CsvRow => [row.label, row.count]),
+  ];
+}
+
 /** The whole report: totals, chart, funnel, sources and devices, and what is left out. */
 export function ReportBody({ report, children }: { report: AnalyticsReport; children?: ReactNode }) {
   return (
     <div className="space-y-8">
-      {report.from && report.to && (
-        <p className="text-lg text-ink">
-          {report.from === report.to ? dayLong(report.from) : `${dayLong(report.from)} to ${dayLong(report.to)}`}
-        </p>
-      )}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        {report.from && report.to ? (
+          <p className="text-lg text-ink">{report.from === report.to ? dayLong(report.from) : `${dayLong(report.from)} to ${dayLong(report.to)}`}</p>
+        ) : (
+          <span />
+        )}
+        {!isEmptyReport(report) && <ExportButtons name={`listing-analytics-${report.from ?? "start"}-to-${report.to ?? "today"}`} csv={() => analyticsCsv(report)} />}
+      </div>
       {isEmptyReport(report) ? (
         <NoViewsYet />
       ) : (

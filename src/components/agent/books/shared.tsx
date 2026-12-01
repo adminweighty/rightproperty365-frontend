@@ -9,6 +9,7 @@ import { BackLink, ChipNav, EmptyState, LoadError, LoadingBlock } from "@/compon
 import { useApi } from "@/components/portal/use-api";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { ExportButtons } from "@/components/ui/export-buttons";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, fieldDescribedBy, Input } from "@/components/ui/field";
 import { SearchableSelect, type SelectOption } from "@/components/ui/searchable-select";
@@ -448,6 +449,7 @@ export function ExportButton({
         <Download className="size-4" aria-hidden="true" />
         {busy ? "Preparing the file…" : label}
       </Button>
+      <ExportButtons name={`${report}-${new Date().toISOString().slice(0, 10)}`} className="mt-3" />
       <div aria-live="polite" className="mt-2">
         {notice && <Alert tone={notice.tone} title={notice.text} traceId={notice.traceId} />}
       </div>

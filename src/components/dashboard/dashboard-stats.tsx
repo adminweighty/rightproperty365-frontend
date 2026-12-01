@@ -133,7 +133,7 @@ export function ProfessionalOverview({ reports }: { reports: ProfessionalReports
         )}
       </KpiGrid>
       <div className="grid gap-4 xl:grid-cols-5">
-        {views && <MetricPerDayChart className={funnel && funnel.received > 0 ? "xl:col-span-3" : "xl:col-span-5"} report={views} metric="views" title="Listing views per day" noun={VIEWS_NOUN} href={analyticsHref} hrefLabel="Listing analytics" />}
+        {views && <MetricPerDayChart className={funnel && funnel.received > 0 ? "xl:col-span-3" : "xl:col-span-5"} kind="line" report={views} metric="views" title="Listing views per day" noun={VIEWS_NOUN} href={analyticsHref} hrefLabel="Listing analytics" />}
         {funnel && funnel.received > 0 && (
           <Panel className={views ? "xl:col-span-2" : "xl:col-span-5"} title="From request to deal" intro="How many requests reached each step." href={funnelHref} hrefLabel="Lead conversion">
             <Bars
@@ -219,7 +219,7 @@ export function AdminOverviewStats({ overview, views }: { overview: AdminOvervie
       </KpiGrid>
       {(views || stages) && (
         <div className="grid gap-4 xl:grid-cols-5">
-          {views && <MetricPerDayChart className={stages ? "xl:col-span-3" : "xl:col-span-5"} report={views} metric="views" title="Listing views per day" noun={VIEWS_NOUN} href="/admin/analytics" hrefLabel="Analytics" />}
+          {views && <MetricPerDayChart className={stages ? "xl:col-span-3" : "xl:col-span-5"} kind="line" report={views} metric="views" title="Listing views per day" noun={VIEWS_NOUN} href="/admin/analytics" hrefLabel="Analytics" />}
           {stages && (
             <Panel className={views ? "xl:col-span-2" : "xl:col-span-5"} title="Requests by stage" intro="Where every request stands now.">
               <Bars items={stages.map((stage) => ({ key: stage.stage, label: stage.label, value: stage.count }))} />

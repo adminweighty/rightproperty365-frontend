@@ -330,6 +330,23 @@
   aside[aria-label="Test site notice"] {
     display: none;
   }
+  /* A portal page prints without its side navigation, on white, with the bars and charts in their colours. */
+  [data-portal-sidebar] {
+    display: none;
+  }
+  main[data-portal] {
+    background: #fff;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* A card or chart is never cut in two by a page break when it fits on a page. */
+  section,
+  figure,
+  li {
+    break-inside: avoid;
+  }
   /* Whatever was still waiting below the screen to animate in is printed like the rest. */
   [data-motion] {
     opacity: 1 !important;

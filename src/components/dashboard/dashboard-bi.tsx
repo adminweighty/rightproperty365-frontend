@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { AccountsByRole } from "@/components/dashboard/dashboard-stats";
-import { Bars, CardGrid, hasDaily, MetricPerDayChart, Panel, TabEmpty, useAsync, type BarItem } from "@/components/dashboard/dashboard-charts";
+import { Bars, CardGrid, DonutChart, hasDaily, MetricPerDayChart, Panel, TabEmpty, useAsync, type BarItem } from "@/components/dashboard/dashboard-charts";
 import type { AdminOverview } from "@/lib/api/admin";
 import { adminReportSummary, type ReportSection } from "@/lib/api/admin-reports";
 import type { AdminAnalytics, AnalyticsReport, OrganisationAnalytics } from "@/lib/api/analytics";
@@ -15,9 +15,8 @@ import { formatAmount } from "@/lib/subscriptions";
 
 /**
  * The business-intelligence part of a dashboard: the charts of its
- * "Performance" or "Insights" tab. Every chart shows one measure in one colour (columns over
- * time, ranked bars for a comparison), so none needs a legend and none has
- * two scales. Each is drawn only when its report has something to show, and
+ * "Performance" or "Insights" tab: columns over time, ranked bars for a
+ * comparison, and a ring for a whole split into a few parts. None has two scales. Each is drawn only when its report has something to show, and
  * every figure is also text: a number beside its bar, a table under a chart.
  */
 
@@ -47,16 +46,8 @@ function TrafficPanels({ report, href }: { report: AnalyticsReport; href: string
   const devices = shares(report.devices, DEVICE_LABELS);
   return (
     <>
-      {sources.length > 0 && (
-        <Panel title="Where views came from" intro="Listing views by how the visitor arrived." href={href} hrefLabel="Analytics">
-          <Bars items={sources} />
-        </Panel>
-      )}
-      {devices.length > 0 && (
-        <Panel title="Phones and computers" intro="Listing views by the kind of device." href={href} hrefLabel="Analytics">
-          <Bars items={devices} />
-        </Panel>
-      )}
+      {sources.length > 0 && <DonutChart title="Where views came from" intro="Listing views by how the visitor arrived." items={sources} totalLabel="listing views" href={href} hrefLabel="Analytics" />}
+      {devices.length > 0 && <DonutChart title="Phones and computers" intro="Listing views by the kind of device." items={devices} totalLabel="listing views" href={href} hrefLabel="Analytics" />}
     </>
   );
 }
@@ -104,9 +95,7 @@ export function ProfessionalBi({ views, funnel, analyticsHref, funnelHref }: { v
     <CardGrid>
       {enquiriesChart && views && <MetricPerDayChart report={views} metric="enquiries" title="Enquiries per day" noun={{ one: "enquiry", many: "enquiries" }} />}
       {some(buckets) && (
-        <Panel title="How fast requests were answered" intro="Of the requests received. A request not answered within a day is at risk." href={funnelHref} hrefLabel="Lead conversion">
-          <Bars items={buckets} />
-        </Panel>
+        <DonutChart title="How fast requests were answered" intro="Of the requests received. A request not answered within a day is at risk." items={buckets} totalLabel="requests received" href={funnelHref} hrefLabel="Lead conversion" />
       )}
       {views && <TopListings report={views} href={analyticsHref} />}
       {listings.length > 0 && (
@@ -121,9 +110,7 @@ export function ProfessionalBi({ views, funnel, analyticsHref, funnelHref }: { v
         </Panel>
       )}
       {types.length > 0 && (
-        <Panel title="What people ask for" intro="Requests received by kind." href={funnelHref} hrefLabel="Lead conversion">
-          <Bars items={types} />
-        </Panel>
+        <DonutChart title="What people ask for" intro="Requests received by kind." items={types} totalLabel="requests received" href={funnelHref} hrefLabel="Lead conversion" />
       )}
       {campaigns.length > 0 && (
         <Panel title="Campaigns" intro="Requests that arrived from a tagged link." href={funnelHref} hrefLabel="Lead conversion">
@@ -209,14 +196,10 @@ export function AdminBi({ user, overview, views }: { user: User; overview: Admin
         </Panel>
       )}
       {subscriptions.length > 0 && (
-        <Panel title="Subscriptions taken" intro="Subscriptions started in the last 30 days, by status." href="/admin/subscriptions" hrefLabel="Subscriptions">
-          <Bars items={subscriptions} />
-        </Panel>
+        <DonutChart title="Subscriptions taken" intro="Subscriptions started in the last 30 days, by status." items={subscriptions} totalLabel="subscriptions" href="/admin/subscriptions" hrefLabel="Subscriptions" />
       )}
       {listingStatus.length > 0 && (
-        <Panel title="Listings by status" intro="Every listing on the platform, where it stands now." href="/admin/listings" hrefLabel="Listing reviews">
-          <Bars items={listingStatus} />
-        </Panel>
+        <DonutChart title="Listings by status" intro="Every listing on the platform, where it stands now." items={listingStatus} totalLabel="listings" href="/admin/listings" hrefLabel="Listing reviews" />
       )}
       {applicationStatus.length > 0 && (
         <Panel title="Applications by status" intro="Professionals' verification applications." href="/admin/verifications" hrefLabel="Verifications">

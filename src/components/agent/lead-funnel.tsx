@@ -9,6 +9,7 @@ import { RequireAuth } from "@/components/auth/require-auth";
 import { BackLink, EmptyState, formatWhen, LoadError, LoadingBlock } from "@/components/portal/portal-ui";
 import { useApi } from "@/components/portal/use-api";
 import { Alert } from "@/components/ui/alert";
+import { ExportButtons } from "@/components/ui/export-buttons";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, fieldDescribedBy, Input } from "@/components/ui/field";
@@ -625,6 +626,7 @@ function CsvButton({ target, query, window }: { target: string; query: string; w
         <Download className="size-4" aria-hidden="true" />
         {busy ? "Preparing the file…" : "Download the tables (CSV)"}
       </Button>
+      <ExportButtons name={`lead-conversion-${window.from}-to-${window.to}`} className="mt-3" />
       <div aria-live="polite" className="mt-2">
         {notice && <Alert tone={notice.tone} title={notice.text} traceId={notice.traceId} />}
       </div>
