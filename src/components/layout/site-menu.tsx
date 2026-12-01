@@ -4,6 +4,8 @@ import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { AdminViewSwitch } from "@/components/layout/admin-view-switch";
+import { usePortalNav } from "@/components/layout/main-nav";
 import type { NavItem } from "@/components/layout/nav-items";
 import { ButtonLink } from "@/components/ui/button";
 
@@ -23,6 +25,9 @@ const linkClass =
  * Escape closes it and returns focus to the button, and it closes when a link
  * is followed, on a click outside, and when focus leaves it.
  *
+ * A signed-in administrator gets the administrator portal's pages, grouped,
+ * and the "Admin view" switch that brings the public menus back.
+ *
  * For a signed-out visitor it ends with "Sign in" and "Sign up", because the
  * bar has no room for "Sign up" on phones.
  */
@@ -32,6 +37,8 @@ export function SiteMenu({ items, secondary = [] }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const { status } = useAuth();
+  const portal = usePortalNav();
+  const admin = portal?.groups ?? null;
 
   useEffect(() => {
     if (!open) return;
@@ -57,7 +64,8 @@ export function SiteMenu({ items, secondary = [] }: Props) {
   return (
     <details
       ref={details}
-      className="group lg:hidden"
+      // A portal's menus only fit inline from `xl`, so its menu button stays until then.
+      className={portal ? "group xl:hidden" : "group lg:hidden"}
       onToggle={(event) => {
         const isOpen = event.currentTarget.open;
         setOpen(isOpen);
@@ -89,8 +97,36 @@ export function SiteMenu({ items, secondary = [] }: Props) {
           if ((event.target as Element).closest("a") && details.current) details.current.open = false;
         }}
       >
-        <nav aria-label="Main menu" className="mx-auto w-full max-w-[75rem] px-3 py-3 sm:px-4 md:px-8">
-          <ul className="grid gap-x-4 sm:grid-cols-2">
+        <nav aria-label={portal ? (portal.kind === "admin" ? "Administration menu" : "Portal menu") : "Main menu"} className="mx-auto w-full max-w-[75rem] px-3 py-3 sm:px-4 md:px-8">
+          {/* Administrators: the switch between the portal's menus and the public ones. Nothing for anyone else. */}
+          <AdminViewSwitch
+            className="mb-2 w-full justify-between border-b border-line px-3 pb-2"
+            onSwitched={() => {
+              if (details.current) details.current.open = false;
+            }}
+          />
+          {portal && admin && (
+            <>
+              <Link href={portal.home} className={linkClass}>
+                Dashboard
+              </Link>
+              {admin.map((group) => (
+                <section key={group.label} className="mt-2 border-t border-line pt-2">
+                  <h2 className="px-3 py-1 font-sans text-xs font-semibold uppercase tracking-wide text-muted">{group.label}</h2>
+                  <ul className="grid gap-x-4 sm:grid-cols-2">
+                    {group.items.map((item) => (
+                      <li key={item.href}>
+                        <Link href={item.href} className={linkClass}>
+                          {item.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </>
+          )}
+          <ul className={admin ? "hidden" : "grid gap-x-4 sm:grid-cols-2"}>
             {items.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className={linkClass}>
@@ -99,7 +135,7 @@ export function SiteMenu({ items, secondary = [] }: Props) {
               </li>
             ))}
           </ul>
-          {secondary.length > 0 && (
+          {!admin && secondary.length > 0 && (
             <ul className="mt-2 grid gap-x-4 border-t border-line pt-2 sm:grid-cols-2">
               {secondary.map((item) => (
                 <li key={item.href}>

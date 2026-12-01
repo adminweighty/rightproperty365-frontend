@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { authLinkClass } from "@/components/auth/auth-shell";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { CodeBoxes } from "@/components/ui/code-boxes";
 import { Field, Input } from "@/components/ui/field";
 import {
   mfaFailureOutcome,
@@ -119,18 +120,12 @@ export function AdminMfaStep({ challengeId, method, onSwitchMethod, onSignedIn, 
 
       <Field id={id} label={text.label} hint={text.hint} error={error}>
         {method === "totp" ? (
-          <Input
+          <CodeBoxes
             key="totp"
             ref={input}
             id={id}
             name="code"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            spellCheck={false}
-            // Room for the spaces people copy with the code; they are removed before sending.
-            maxLength={12}
-            className="max-w-48 font-mono text-lg tracking-widest"
+            length={6}
             aria-invalid={Boolean(error)}
             aria-describedby={describedBy}
           />

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { authLinkClass } from "@/components/auth/auth-shell";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/field";
+import { CodeBoxes } from "@/components/ui/code-boxes";
+import { Field } from "@/components/ui/field";
 import { resendSignInCode, verifySignInCode, type SessionResponse, type SignInScope } from "@/lib/api/auth";
 import type { ApiFailure } from "@/lib/api/http";
 import { isMfaChallenge, type MfaChallenge } from "@/lib/admin-mfa";
@@ -45,6 +46,7 @@ export function SignInCodeStep({ scope, challenge: first, onSignedIn, onMfaRequi
   const id = scope === "admin" ? "admin-sign-in-code" : "sign-in-code";
   const input = useRef<HTMLInputElement>(null);
   const [challenge, setChallenge] = useState(first);
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | undefined>();
   const [failure, setFailure] = useState<ApiFailure | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -76,7 +78,7 @@ export function SignInCodeStep({ scope, challenge: first, onSignedIn, onMfaRequi
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const raw = String(new FormData(event.currentTarget).get("code") ?? "");
+    const raw = code;
     setFailure(null);
     setNotice(null);
     const problem = codeProblem(raw);
@@ -124,7 +126,7 @@ export function SignInCodeStep({ scope, challenge: first, onSignedIn, onMfaRequi
       setError(undefined);
       setNotice(`We sent a new code to ${result.data.sent_to ?? challenge.sent_to}.`);
       setResendAt(start + RESEND_WAIT_SECONDS * 1000);
-      if (input.current) input.current.value = "";
+      setCode("");
       input.current?.focus();
       return;
     }
@@ -161,17 +163,17 @@ export function SignInCodeStep({ scope, challenge: first, onSignedIn, onMfaRequi
         hint={until ? `The code works until ${until}.` : undefined}
         error={error}
       >
-        <Input
+        <CodeBoxes
           ref={input}
           id={id}
           name="code"
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          spellCheck={false}
-          // Room for the spaces people copy with the code; they are removed before sending.
-          maxLength={CODE_MAX + 4}
-          className="max-w-48 font-mono text-lg tracking-widest"
+          // The demo code on the test site is shorter: it leaves the last boxes empty.
+          length={CODE_MAX}
+          value={code}
+          onValueChange={(next) => {
+            setCode(next);
+            setError(undefined);
+          }}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy || undefined}
         />

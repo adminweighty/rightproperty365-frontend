@@ -35,6 +35,9 @@ export function isSignInChallenge(data: unknown): data is SignInChallenge {
 /** The code as typed, without the spaces or dashes people copy with it. */
 export const cleanCode = (raw: string) => raw.replace(/[\s-]/g, "");
 
+/** The digits of what was typed or pasted, at most `length` of them: what the row of code boxes shows. */
+export const codeDigits = (raw: string, length: number = CODE_MAX) => raw.replace(/\D/g, "").slice(0, Math.max(0, length));
+
 /** What is wrong with a code before it is sent, or undefined when it can be sent. */
 export function codeProblem(raw: string): string | undefined {
   const code = cleanCode(raw);

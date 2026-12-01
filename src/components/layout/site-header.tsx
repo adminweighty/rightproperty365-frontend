@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { NotificationBell } from "@/components/account/notification-bell";
 import { AccountMenu } from "@/components/auth/account-menu";
+import { AdminViewSwitch } from "@/components/layout/admin-view-switch";
 import { Logo } from "@/components/layout/logo";
+import { MainNav } from "@/components/layout/main-nav";
 import { navItems, professionalsLink } from "@/components/layout/nav-items";
 import { SiteMenu } from "@/components/layout/site-menu";
 import { ButtonLink } from "@/components/ui/button";
 
 /**
- * White, sticky, 64px. Logo, inline navigation from `lg`, the session control
+ * White, sticky, 64px. Logo, inline navigation from `lg` (the administrator
+ * portal's menus for a signed-in administrator), the session control
  * and, below `lg`, the menu button. The bar never wraps: the logo is the one
  * part that may shrink on the narrowest phones.
  *
@@ -25,27 +28,17 @@ export function SiteHeader() {
         Skip to content
       </a>
       <div className="mx-auto flex h-16 w-full max-w-[75rem] items-center gap-2 px-3 sm:gap-4 sm:px-4 md:px-8">
-        <Link href="/" aria-label="RightProperty365 home" className="min-w-0 shrink rounded-md">
+        <Link href="/" aria-label="RightProperty365 home" className="min-w-0 shrink rounded-md lg:shrink-0">
           <Logo className="h-6 max-w-full origin-left transition-transform duration-200 ease-standard motion-safe:group-data-scrolled/header:scale-90 sm:h-8" />
         </Link>
 
-        <nav aria-label="Main" className="ml-2 hidden lg:block">
-          <ul className="flex items-center">
-            {navItems.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  className="rounded-md px-3 py-2 text-sm font-semibold text-ink transition-colors hover:text-primary-ink"
-                >
-                  <span className="link-sweep pb-1.5">{item.label}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        {/* The public menus; a signed-in administrator gets the administrator portal's instead. */}
+        <MainNav items={navItems} />
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {/* Signed-in only, drawn in the browser: the bar the server renders is the same for everyone. */}
+          {/* Administrators only: the portal's menus, or the site as a visitor sees it. Below `lg` it is in the menu panel. */}
+          <AdminViewSwitch className="max-lg:hidden" labelClassName="max-2xl:sr-only" />
           <NotificationBell />
           <AccountMenu professionals={professionalsLink} />
           {/* The session control needs JavaScript; without it, sign-in and sign-up are still one tap away. */}

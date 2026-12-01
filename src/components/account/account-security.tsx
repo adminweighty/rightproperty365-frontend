@@ -11,6 +11,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, fieldDescribedBy, Input } from "@/components/ui/field";
+import { PasswordInput } from "@/components/ui/password-input";
 import type { ApiResult } from "@/lib/api/http";
 import { changePassword, listSessions, requestEmailChange, revokeOtherSessions, revokeSession } from "@/lib/api/security";
 import { deviceLine, revokedText, securityErrorText } from "@/lib/account-security";
@@ -54,11 +55,11 @@ function PasswordForm({ onChanged }: { onChanged: () => void }) {
         Change your password
       </h2>
       <Field id="sec-current" label="Current password" error={errors.current_password} className="max-w-sm">
-        <Input id="sec-current" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)}
+        <PasswordInput id="sec-current" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)}
           aria-invalid={Boolean(errors.current_password)} aria-describedby={fieldDescribedBy("sec-current", { error: errors.current_password })} />
       </Field>
       <Field id="sec-new" label="New password" hint="At least 10 characters." error={errors.new_password} className="max-w-sm">
-        <Input id="sec-new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)}
+        <PasswordInput id="sec-new" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)}
           aria-invalid={Boolean(errors.new_password)} aria-describedby={fieldDescribedBy("sec-new", { hint: "x", error: errors.new_password })} />
       </Field>
       <Button type="submit" disabled={busy} aria-busy={busy}>
@@ -181,7 +182,7 @@ function EmailForm() {
           aria-invalid={Boolean(errors.new_email)} aria-describedby={fieldDescribedBy("sec-email", { error: errors.new_email })} />
       </Field>
       <Field id="sec-email-password" label="Your password" error={errors.password} className="max-w-sm">
-        <Input id="sec-email-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)}
+        <PasswordInput id="sec-email-password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)}
           aria-invalid={Boolean(errors.password)} aria-describedby={fieldDescribedBy("sec-email-password", { error: errors.password })} />
       </Field>
       <Button type="submit" variant="secondary" disabled={busy} aria-busy={busy}>

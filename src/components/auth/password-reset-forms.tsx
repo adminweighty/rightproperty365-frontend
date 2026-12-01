@@ -7,6 +7,7 @@ import { useFieldErrors } from "@/components/auth/use-field-errors";
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, fieldDescribedBy, Input } from "@/components/ui/field";
+import { PasswordInput } from "@/components/ui/password-input";
 import { confirmPasswordReset, requestPasswordReset } from "@/lib/api/auth";
 import type { ApiFailure } from "@/lib/api/http";
 import { emailProblem, newPasswordProblem } from "@/lib/auth-validation";
@@ -130,10 +131,9 @@ export function ResetPasswordForm() {
   return (
     <form ref={form} onSubmit={handleSubmit} onChange={onChange} noValidate className="flex flex-col gap-4">
       <Field id="password" label="New password" hint={PASSWORD_HINT} error={error}>
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           required
           maxLength={128}
           autoComplete="new-password"

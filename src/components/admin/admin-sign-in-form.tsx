@@ -9,6 +9,7 @@ import { useFieldErrors } from "@/components/auth/use-field-errors";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, fieldDescribedBy, Input } from "@/components/ui/field";
+import { PasswordInput } from "@/components/ui/password-input";
 import { ENROLMENT_REQUIRED_PATH, isEnrolmentOnly, signInReducer, START_STEP } from "@/lib/admin-mfa";
 import { adminLogin, type SessionResponse } from "@/lib/api/auth";
 import type { ApiFailure } from "@/lib/api/http";
@@ -142,10 +143,9 @@ export function AdminSignInForm() {
       </Field>
 
       <Field id="admin-password" label="Password" error={errors.password}>
-        <Input
+        <PasswordInput
           id="admin-password"
           name="password"
-          type="password"
           required
           autoComplete="current-password"
           aria-invalid={Boolean(errors.password)}

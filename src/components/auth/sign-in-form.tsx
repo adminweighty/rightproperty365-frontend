@@ -10,6 +10,7 @@ import { useFieldErrors } from "@/components/auth/use-field-errors";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, fieldDescribedBy, Input } from "@/components/ui/field";
+import { PasswordInput } from "@/components/ui/password-input";
 import { login, resendVerification, type SessionResponse } from "@/lib/api/auth";
 import type { ApiFailure } from "@/lib/api/http";
 import { hasProblems, signInProblems } from "@/lib/auth-validation";
@@ -112,10 +113,9 @@ export function SignInForm() {
       </Field>
 
       <Field id="password" label="Password" error={errors.password}>
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           required
           autoComplete="current-password"
           aria-invalid={Boolean(errors.password)}

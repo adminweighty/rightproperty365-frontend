@@ -13,7 +13,8 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Field, fieldDescribedBy, Input, Textarea } from "@/components/ui/field";
+import { CodeBoxes } from "@/components/ui/code-boxes";
+import { Field, fieldDescribedBy, Textarea } from "@/components/ui/field";
 import {
   declineSigning,
   fromSaved,
@@ -554,20 +555,16 @@ function FinishPanel({
           </p>
           <div className="mt-3 flex flex-wrap items-end gap-3">
             <Field id={codeId} label="Code from the email" error={codeError} hint={sentTo ? "The code works for 10 minutes." : undefined}>
-              <Input
+              <CodeBoxes
                 ref={codeInput}
                 id={codeId}
                 name="code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                spellCheck={false}
-                maxLength={12}
+                length={length}
                 value={code}
-                onChange={(event) => {
-                  setCode(event.currentTarget.value);
+                onValueChange={(next) => {
+                  setCode(next);
                   setCodeError(undefined);
                 }}
-                className="max-w-48 font-mono text-lg tracking-widest"
                 aria-invalid={Boolean(codeError)}
                 aria-describedby={describedBy || undefined}
               />

@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, fieldDescribedBy, Input } from "@/components/ui/field";
+import { PasswordInput } from "@/components/ui/password-input";
 import { LegalLink } from "@/components/legal/legal-link";
 import { Captcha, useCaptcha } from "@/components/auth/captcha";
 import { RoleSelect } from "@/components/auth/role-select";
@@ -156,10 +157,9 @@ export function RegisterForm({ roleGroups }: { roleGroups: AccountRoleGroup[] })
       </Field>
 
       <Field id="password" label="Password" hint={PASSWORD_HINT} error={errors.password}>
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           required
           maxLength={128}
           autoComplete="new-password"

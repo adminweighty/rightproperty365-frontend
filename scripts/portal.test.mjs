@@ -18,6 +18,7 @@ test("listing counters and the listing action open the manager filtered", () => 
 });
 import {
   cleanCode,
+  codeDigits,
   codeProblem,
   formatCountdown,
   hasExpired,
@@ -119,6 +120,9 @@ test("codes of 4 to 6 digits can be sent", () => {
   assert.equal(codeProblem("1234"), undefined, "the demo code on the test site");
   assert.equal(codeProblem("123456"), undefined);
   assert.equal(codeProblem(" 123 456 "), undefined, "spaces are ignored");
+  assert.equal(codeDigits(" 123-456 "), "123456", "the code boxes keep only the digits");
+  assert.equal(codeDigits("12345678"), "123456", "and no more than there are boxes");
+  assert.equal(codeDigits("12ab", 4), "12");
   assert.equal(codeProblem("123-456"), undefined, "a dash is ignored");
   assert.equal(cleanCode(" 12 34-56 "), "123456");
   assert.match(codeProblem(""), /Enter the code/);

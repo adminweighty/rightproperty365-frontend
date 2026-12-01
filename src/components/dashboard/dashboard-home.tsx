@@ -8,6 +8,7 @@ import { RemindersDueCard } from "@/components/agent/contacts/reminders-due-card
 import { useAuth } from "@/components/auth/auth-provider";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { CountUp } from "@/components/motion/count-up";
+import { ProfessionalStats } from "@/components/dashboard/dashboard-stats";
 import { PackageUsageCard, packageAccounts } from "@/components/packages/package-card";
 import { Stagger } from "@/components/motion/stagger";
 import { EmptyState, formatWhen, LoadError, LoadingBlock, StatTile } from "@/components/portal/portal-ui";
@@ -640,6 +641,9 @@ function Body({ data }: { data: Dashboard }) {
       {data.kind === "SEEKER" && <FindAProperty />}
 
       {openApplications.length > 0 && <Onboarding entries={openApplications} />}
+
+      {/* Professionals and owners who advertise: their listings and enquiries over the last 30 days. */}
+      {professional && <ProfessionalStats data={data} />}
 
       <Counters data={data} />
 

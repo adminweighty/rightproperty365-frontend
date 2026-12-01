@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AdminGate } from "@/components/admin/admin-gate";
+import { AdminStats } from "@/components/dashboard/dashboard-stats";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Stagger } from "@/components/motion/stagger";
 import { formatWhen, LoadError, LoadingBlock, StatTile } from "@/components/portal/portal-ui";
@@ -404,6 +405,7 @@ function Home({ user }: { user: User }) {
         {state.status === "ready" && (
           <>
             <Attention data={state.data} awaitingPayment={awaitingPayment} developmentsWaiting={developmentsWaiting} />
+            <AdminStats user={user} overview={state.data} />
             {state.data.sections.length === 0 ? (
               <Card>
                 <h2 className="text-2xl">No figures for your role here</h2>

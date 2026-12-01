@@ -10,7 +10,8 @@ import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Field, fieldDescribedBy, Input } from "@/components/ui/field";
+import { Field, fieldDescribedBy } from "@/components/ui/field";
+import { PasswordInput } from "@/components/ui/password-input";
 import { deleteMe, type User } from "@/lib/api/auth";
 import type { ApiFailure } from "@/lib/api/http";
 import { actionMessage } from "@/lib/subscriptions";
@@ -113,10 +114,9 @@ function Form({ user }: { user: User }) {
         )
       )}
       <Field id="delete-password" label="Your password" hint="Type it again to confirm it is you." error={errors.password} className="max-w-sm">
-        <Input
+        <PasswordInput
           id="delete-password"
           name="password"
-          type="password"
           autoComplete="current-password"
           required
           aria-required="true"

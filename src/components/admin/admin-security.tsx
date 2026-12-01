@@ -13,7 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Field, Input } from "@/components/ui/field";
+import { CodeBoxes } from "@/components/ui/code-boxes";
+import { Field } from "@/components/ui/field";
 import { formatSecret, normaliseCode, totpCodeProblem } from "@/lib/admin-mfa";
 import {
   confirmTotp,
@@ -69,16 +70,11 @@ function CodeField({
 }) {
   return (
     <Field id={id} label={label} hint={hint} error={error} className="text-left">
-      <Input
+      <CodeBoxes
         ref={inputRef}
         id={id}
         name="code"
-        type="text"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        spellCheck={false}
-        maxLength={12}
-        className="max-w-48 font-mono text-lg tracking-widest"
+        length={6}
         aria-invalid={Boolean(error)}
         aria-required="true"
         aria-describedby={error ? `${id}-error` : `${id}-hint`}
