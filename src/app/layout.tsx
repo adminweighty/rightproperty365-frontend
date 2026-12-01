@@ -6,6 +6,7 @@ import { NotificationsProvider } from "@/components/account/notifications-provid
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { SavedListingsProvider } from "@/components/listings/saved-listings-provider";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { PortalShell } from "@/components/layout/portal-shell";
 import { SiteHeader } from "@/components/layout/site-header";
 import { ReacceptanceBanner } from "@/components/legal/reacceptance-banner";
 import { TestSiteBanner } from "@/components/layout/test-site-banner";
@@ -65,9 +66,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Suspense fallback={null}>
                 <ReacceptanceBanner />
               </Suspense>
-              <main id="main" className="flex-1">
-                {children}
-              </main>
+              {/* The page; in a portal (administrator or professional) the portal's menus stand to its left. */}
+              <PortalShell>{children}</PortalShell>
               <SiteFooter />
               <SiteMotion />
               {/* First-party listing measurement: a client island that renders nothing (src/lib/analytics). */}

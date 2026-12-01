@@ -1,136 +1,74 @@
 "use client";
 
-import { ArrowRight, CalendarCheck, Clock, Eye, FileCheck2, Home, Inbox, MessageSquare, Percent, Route, ShieldCheck, TrendingUp, Users, type LucideIcon } from "lucide-react";
-import Link from "next/link";
-import { useCallback, useId, type ReactNode } from "react";
-import { DailyViewsChart } from "@/components/analytics/report-ui";
-import { AdminBi, ProfessionalBi } from "@/components/dashboard/dashboard-bi";
-import { CountUp } from "@/components/motion/count-up";
-import { useApi } from "@/components/portal/use-api";
-import { Card } from "@/components/ui/card";
+import { CalendarCheck, Clock, Eye, FileCheck2, Home, Inbox, MessageSquare, Percent, Route, ShieldCheck, TrendingUp, Users } from "lucide-react";
+import { useCallback } from "react";
+import { Bars, Kpi, KpiGrid, MetricPerDayChart, Panel, StatsLoading, TabEmpty, useAsync } from "@/components/dashboard/dashboard-charts";
 import type { AdminOverview } from "@/lib/api/admin";
-import { getAdminAnalytics, getOrganisationAnalytics, type AnalyticsReport } from "@/lib/api/analytics";
+import { getAdminAnalytics, getOrganisationAnalytics, type AdminAnalytics, type OrganisationAnalytics } from "@/lib/api/analytics";
 import { ANALYTICS_ROLES, hasPlatformRole, type User } from "@/lib/api/auth";
 import type { Dashboard } from "@/lib/api/dashboard";
 import { getLeadFunnel, type LeadFunnelReport } from "@/lib/api/lead-funnel";
 import { formatCount, formatRate } from "@/lib/analytics/report";
-import { cn } from "@/lib/cn";
 import { formatDuration, formatShare, funnelApiQuery, SELLER_TARGET, shareValue, utcToday } from "@/lib/lead-funnel";
 
 /**
- * The statistics at the top of a dashboard: the handful of figures that
- * matter to the person's role, for the last 30 days, with one chart and one
- * set of bars. Every figure comes from a report the API already scopes to the
- * caller (their organisation, their own listings, an administrator's
- * countries), so nothing here works out who may see what. A report the caller
- * may not read, or that fails, simply leaves its part out: the rest of the
- * dashboard never waits for it.
+ * The reports behind the portal dashboards and their "Overview" tabs: the
+ * handful of figures that matter to the person's role for the last 30 days,
+ * with the main chart. Every figure comes from a report the API already
+ * scopes to the caller (their organisation, their own listings, an
+ * administrator's countries), so nothing here works out who may see what. A
+ * report the caller may not read, or that fails, leaves its part out.
  */
 
 const PERIOD = { period: "30d" } as const;
-const more = "inline-flex items-center gap-1 text-sm font-medium text-primary-ink hover:underline";
-
-/** One headline figure: an icon, the number, what it is, and a line of context. */
-function Kpi({ icon: Icon, label, value, count, note, href }: { icon: LucideIcon; label: string; value?: string | null; count?: number; note?: string | null; href?: string }) {
-  const body = (
-    <>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary-ink">
-        <Icon className="size-5" aria-hidden="true" />
-      </span>
-      <span className="min-w-0">
-        <span className="block text-sm leading-snug text-muted">{label}</span>
-        <span className="mt-0.5 block text-3xl font-bold tabular-nums text-ink">
-          {count !== undefined ? <CountUp value={count} /> : (value ?? <span className="text-base font-medium text-muted">Not enough yet</span>)}
-        </span>
-        {note && <span className="mt-0.5 block text-xs text-subtle">{note}</span>}
-      </span>
-    </>
-  );
-  const box = "flex h-full items-start gap-3 rounded-lg border border-line bg-surface p-4 shadow-xs";
-  return href ? (
-    <Link href={href} className={cn(box, "transition-colors hover:border-primary hover:bg-tint")}>
-      {body}
-    </Link>
-  ) : (
-    <div className={box}>{body}</div>
-  );
-}
-
-function KpiGrid({ children }: { children: ReactNode }) {
-  return <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 [&>li]:contents">{children}</ul>;
-}
-
-export type BarItem = { key: string; label: string; value: number; note?: string | null };
-
-/** Labelled horizontal bars against the largest value: the label and number are text, the bar only shows the size. */
-export function Bars({ items }: { items: BarItem[] }) {
-  const max = Math.max(1, ...items.map((item) => item.value));
-  return (
-    <ol className="mt-4 space-y-3.5">
-      {items.map((item) => (
-        <li key={item.key}>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-            <span className="text-ink">{item.label}</span>
-            <span className="font-semibold tabular-nums text-ink">
-              {formatCount(item.value)}
-              {item.note && <span className="ml-2 text-sm font-normal text-muted">{item.note}</span>}
-            </span>
-          </div>
-          <div className="mt-1.5 h-2 rounded-full bg-sunken" aria-hidden="true">
-            <div className="h-2 rounded-full bg-primary" style={{ width: `${item.value > 0 ? Math.max(1, Math.round((item.value / max) * 100)) : 0}%` }} />
-          </div>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-export function Panel({ title, intro, href, hrefLabel, children }: { title: string; intro?: string; href?: string; hrefLabel?: string; children: ReactNode }) {
-  const id = useId();
-  return (
-    <section aria-labelledby={id} className="h-full">
-      <Card className="h-full">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 id={id} className="font-sans text-lg font-semibold tracking-normal">
-            {title}
-          </h3>
-          {href && (
-            <Link href={href} className={more}>
-              {hrefLabel ?? "Full report"} <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          )}
-        </div>
-        {intro && <p className="mt-1 text-sm text-muted">{intro}</p>}
-        {children}
-      </Card>
-    </section>
-  );
-}
-
-function Heading({ id, children, note }: { id: string; children: ReactNode; note: string }) {
-  return (
-    <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <h2 id={id} className="text-2xl">
-        {children}
-      </h2>
-      <p className="text-sm text-muted">{note}</p>
-    </div>
-  );
-}
-
-const hasViews = (report: AnalyticsReport) => report.totals.views > 0 || report.daily.some((day) => (day.views ?? 0) > 0);
-
-/** The daily chart (a card with its own heading and table), or a card saying there is nothing to draw yet. */
-function ViewsPanel({ report, href }: { report: AnalyticsReport; href: string }) {
-  if (hasViews(report)) return <DailyViewsChart report={report} />;
-  return (
-    <Panel title="Listing views per day" href={href} hrefLabel="Listing analytics">
-      <p className="mt-3 text-muted">No views were counted in the last 30 days. The chart appears once a published listing is opened.</p>
-    </Panel>
-  );
-}
+const VIEWS_NOUN = { one: "listing view", many: "listing views" };
 
 // ---- Professionals and owners who advertise ----------------------------------------------
+
+export type ProfessionalReports = {
+  /** False when the person has neither report (nothing to load or show). */
+  wanted: boolean;
+  loading: boolean;
+  views: OrganisationAnalytics | null;
+  funnel: LeadFunnelReport | null;
+  analyticsHref: string;
+  funnelHref: string;
+  /** Whose figures these are, for the heading. */
+  scope: string;
+};
+
+/**
+ * The two 30-day reports of a professional: how their listings were seen and
+ * how their requests were handled. An organisation member gets their
+ * organisation's (an agent only their own listings: the API scopes it); an
+ * owner without an organisation gets their own requests. Read once for the
+ * whole dashboard, so changing tab never asks again.
+ */
+export function useProfessionalReports(data: Dashboard): ProfessionalReports {
+  const organisation = data.organisations[0] ?? null;
+  const funnelTarget = organisation ? organisation.id : data.direct_owner ? SELLER_TARGET : null;
+  const wantsFunnel = data.capabilities.receives_requests && funnelTarget !== null;
+  const wantsViews = organisation !== null && data.capabilities.manages_listings;
+
+  const loadFunnel = useCallback(async () => {
+    const query = funnelApiQuery({ period: "30d", org: funnelTarget ?? undefined }, utcToday());
+    return wantsFunnel && funnelTarget && query ? getLeadFunnel(funnelTarget, query) : null;
+  }, [wantsFunnel, funnelTarget]);
+  const organisationId = organisation?.id ?? null;
+  const loadViews = useCallback(async () => (wantsViews && organisationId ? getOrganisationAnalytics(organisationId, PERIOD) : null), [wantsViews, organisationId]);
+
+  const funnelState = useAsync(loadFunnel);
+  const viewsState = useAsync(loadViews);
+  return {
+    wanted: wantsFunnel || wantsViews,
+    loading: funnelState.loading || viewsState.loading,
+    views: viewsState.data,
+    funnel: funnelState.data,
+    analyticsHref: organisation ? `/agent/analytics?org=${organisation.id}` : "/agent/analytics",
+    funnelHref: `/agent/requests/funnel${funnelTarget ? `?org=${funnelTarget}` : ""}`,
+    scope: organisation ? `${organisation.name}, last 30 days` : "Last 30 days",
+  };
+}
 
 function funnelKpis(funnel: LeadFunnelReport) {
   const converted = funnel.steps.find((step) => step.step === "CONVERTED");
@@ -144,43 +82,18 @@ function funnelKpis(funnel: LeadFunnelReport) {
   };
 }
 
-/**
- * For agents, agencies, managers, hosts, developers and owners who advertise:
- * how their listings were seen and how their enquiries were handled in the
- * last 30 days. An organisation member sees their organisation's figures (an
- * agent only their own listings: the API scopes it); an owner without an
- * organisation sees their own requests.
- */
-export function ProfessionalStats({ data }: { data: Dashboard }) {
-  const id = useId();
-  const organisation = data.organisations[0] ?? null;
-  const funnelTarget = organisation ? organisation.id : data.direct_owner ? SELLER_TARGET : null;
-  const wantsFunnel = data.capabilities.receives_requests && funnelTarget !== null;
-  const wantsViews = organisation !== null && data.capabilities.manages_listings;
-
-  const loadFunnel = useCallback(async () => {
-    const query = funnelApiQuery({ period: "30d", org: funnelTarget ?? undefined }, utcToday());
-    return wantsFunnel && funnelTarget && query ? getLeadFunnel(funnelTarget, query) : null;
-  }, [wantsFunnel, funnelTarget]);
-  const loadViews = useCallback(async () => (wantsViews && organisation ? getOrganisationAnalytics(organisation.id, PERIOD) : null), [wantsViews, organisation]);
-
-  const funnelState = useAsync(loadFunnel);
-  const viewsState = useAsync(loadViews);
-  const funnel = funnelState.data;
-  const views = viewsState.data;
-  if (!wantsFunnel && !wantsViews) return null;
-  if (funnelState.loading || viewsState.loading) return <StatsLoading id={id} title="Your last 30 days" />;
-  if (!funnel && !views) return null;
-
+/** The professional's headline figures, the views chart and the request funnel. */
+export function ProfessionalOverview({ reports }: { reports: ProfessionalReports }) {
+  const { views, funnel, analyticsHref, funnelHref } = reports;
+  if (!reports.wanted) return null;
+  if (reports.loading) return <StatsLoading label="Loading your figures" />;
+  if (!views && !funnel) {
+    return <TabEmpty title="No figures yet">Your listing views and requests for the last 30 days appear here once there are some.</TabEmpty>;
+  }
   const kpis = funnel ? funnelKpis(funnel) : null;
-  const funnelHref = `/agent/requests/funnel${funnelTarget ? `?org=${funnelTarget}` : ""}`;
-  const analyticsHref = organisation ? `/agent/analytics?org=${organisation.id}` : "/agent/analytics";
 
   return (
-    <section aria-labelledby={id} className="space-y-6">
-      <Heading id={id} note={organisation ? `${organisation.name}, last 30 days` : "Last 30 days"}>
-        Your last 30 days
-      </Heading>
+    <>
       <KpiGrid>
         {views && (
           <>
@@ -201,7 +114,7 @@ export function ProfessionalStats({ data }: { data: Dashboard }) {
               <Kpi icon={TrendingUp} label="Converted to a deal" count={kpis.convertedCount} note={kpis.conversion ? `${kpis.conversion} of requests` : "No requests yet"} href={funnelHref} />
             </li>
             <li>
-              <Kpi icon={Clock} label="Typical first response" value={kpis.firstResponse} note="Half of requests were answered faster" href={funnelHref} />
+              <Kpi icon={Clock} label="Typical first response" value={kpis.firstResponse} note="Half were answered faster" href={funnelHref} />
             </li>
             <li>
               <Kpi icon={Percent} label="Answered within a day" value={kpis.within24h} note="Of the requests received" href={funnelHref} />
@@ -219,66 +132,63 @@ export function ProfessionalStats({ data }: { data: Dashboard }) {
           </>
         )}
       </KpiGrid>
-      {(views || (funnel && funnel.received > 0)) && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {views && <ViewsPanel report={views} href={analyticsHref} />}
-          {funnel && funnel.received > 0 && (
-            <Panel title="From request to deal" intro="How many requests reached each step." href={funnelHref} hrefLabel="Lead conversion">
-              <Bars
-                items={funnel.steps.map((step) => ({
-                  key: step.step,
-                  label: step.label,
-                  value: step.reached,
-                  note: shareValue(step.conversion_from_received) !== null && step.step !== "RECEIVED" ? `${formatShare(step.conversion_from_received)} of received` : null,
-                }))}
-              />
-            </Panel>
-          )}
-        </div>
-      )}
-      <ProfessionalBi views={views} funnel={funnel} analyticsHref={analyticsHref} funnelHref={funnelHref} />
-    </section>
+      <div className="grid gap-4 xl:grid-cols-5">
+        {views && <MetricPerDayChart className={funnel && funnel.received > 0 ? "xl:col-span-3" : "xl:col-span-5"} report={views} metric="views" title="Listing views per day" noun={VIEWS_NOUN} href={analyticsHref} hrefLabel="Listing analytics" />}
+        {funnel && funnel.received > 0 && (
+          <Panel className={views ? "xl:col-span-2" : "xl:col-span-5"} title="From request to deal" intro="How many requests reached each step." href={funnelHref} hrefLabel="Lead conversion">
+            <Bars
+              items={funnel.steps.map((step) => ({
+                key: step.step,
+                label: step.label,
+                value: step.reached,
+                note: shareValue(step.conversion_from_received) !== null && step.step !== "RECEIVED" ? formatShare(step.conversion_from_received) : null,
+              }))}
+            />
+          </Panel>
+        )}
+      </div>
+    </>
   );
 }
 
 // ---- Administrators ---------------------------------------------------------------------
 
+/** The platform's 30-day listing analytics, for the administrator roles that may read them. Read once for the whole dashboard. */
+export function useAdminViews(user: User): { loading: boolean; views: AdminAnalytics | null } {
+  const mayReadAnalytics = hasPlatformRole(user, ANALYTICS_ROLES);
+  const loadViews = useCallback(async () => (mayReadAnalytics ? getAdminAnalytics(PERIOD) : null), [mayReadAnalytics]);
+  const state = useAsync(loadViews);
+  return { loading: state.loading, views: state.data };
+}
+
 const countOf = (rows: { status: string; count: number }[] | undefined, status: string) => rows?.find((row) => row.status === status)?.count ?? 0;
 
 /**
- * For administrators: the platform at a glance from the overview each role is
- * given (accounts, applications, listings, requests), and, for the roles that
- * may read analytics, how listings were seen in the last 30 days.
+ * The administrator's headline figures from the overview each role is given
+ * (accounts, applications, listings, requests), the views chart for the roles
+ * that may read analytics, and where every request stands.
  */
-export function AdminStats({ user, overview }: { user: User; overview: AdminOverview }) {
-  const id = useId();
-  const mayReadAnalytics = hasPlatformRole(user, ANALYTICS_ROLES);
-  const loadViews = useCallback(async () => (mayReadAnalytics ? getAdminAnalytics(PERIOD) : null), [mayReadAnalytics]);
-  const viewsState = useAsync(loadViews);
-  const views = viewsState.data;
+export function AdminOverviewStats({ overview, views }: { overview: AdminOverview; views: AdminAnalytics | null }) {
   const { accounts, verifications, listings, requests } = overview;
   if (!accounts && !verifications && !listings && !requests && !views) return null;
+  const stages = requests && requests.by_stage.some((stage) => stage.count > 0) ? requests.by_stage : null;
 
-  const live = countOf(listings?.by_status, "PUBLISHED");
   return (
-    <section aria-labelledby={id} className="space-y-6">
-      <Heading id={id} note="Today, and the last 30 days">
-        The platform at a glance
-      </Heading>
+    <>
       <KpiGrid>
         {accounts && (
           <li>
-            <Kpi icon={Users} label="Accounts" count={accounts.total} note={`${formatCount(accounts.last_30_days)} new in 30 days, ${formatCount(accounts.last_7_days)} in 7`} href="/admin/users" />
+            <Kpi icon={Users} label="Accounts" count={accounts.total} note={`${formatCount(accounts.last_30_days)} new in 30 days`} href="/admin/users" />
           </li>
         )}
         {verifications && (
           <li>
-            <Kpi icon={ShieldCheck} label="Applications to check" count={verifications.waiting} note="Professionals waiting to be verified" href="/admin/verifications" />
+            <Kpi icon={ShieldCheck} label="Applications to check" count={verifications.waiting} note="Professionals waiting" href="/admin/verifications" />
           </li>
         )}
         {listings && (
           <li>
-            <Kpi icon={Home} label="Listings live" count={live} note={`${formatCount(listings.total)} listings in all`} href="/admin/listings" />
+            <Kpi icon={Home} label="Listings live" count={countOf(listings.by_status, "PUBLISHED")} note={`${formatCount(listings.total)} listings in all`} href="/admin/listings" />
           </li>
         )}
         {listings && (
@@ -293,69 +203,41 @@ export function AdminStats({ user, overview }: { user: User; overview: AdminOver
         )}
         {requests && (
           <li>
-            <Kpi icon={Route} label="Routing exceptions open" count={requests.routing_exceptions.open} note="Requests nobody received" href="/admin/routing-exceptions" />
+            <Kpi icon={Route} label="Routing exceptions" count={requests.routing_exceptions.open} note="Requests nobody received" href="/admin/routing-exceptions" />
           </li>
         )}
         {views && (
           <>
             <li>
-              <Kpi icon={Eye} label="Listing views in 30 days" count={views.totals.views} note={`${formatCount(views.totals.unique_views)} unique`} href="/admin/analytics" />
+              <Kpi icon={Eye} label="Listing views, 30 days" count={views.totals.views} note={`${formatCount(views.totals.unique_views)} unique`} href="/admin/analytics" />
             </li>
             <li>
-              <Kpi icon={MessageSquare} label="Enquiries in 30 days" count={views.totals.enquiries} note={formatRate(views.conversion) ? `${formatRate(views.conversion)} of views` : "No views yet"} href="/admin/analytics" />
+              <Kpi icon={MessageSquare} label="Enquiries, 30 days" count={views.totals.enquiries} note={formatRate(views.conversion) ? `${formatRate(views.conversion)} of views` : "No views yet"} href="/admin/analytics" />
             </li>
           </>
         )}
       </KpiGrid>
-      {(views || requests || accounts) && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {views && <ViewsPanel report={views} href="/admin/analytics" />}
-          {requests && requests.by_stage.some((stage) => stage.count > 0) && (
-            <Panel title="Requests by stage" intro="Where every request stands now.">
-              <Bars items={requests.by_stage.map((stage) => ({ key: stage.stage, label: stage.label, value: stage.count }))} />
-            </Panel>
-          )}
-          {accounts && accounts.by_role.some((row) => row.count > 0) && (
-            <Panel title="Accounts by role" intro="Active roles, largest first." href="/admin/users" hrefLabel="Accounts">
-              <Bars
-                items={accounts.by_role
-                  .filter((row) => row.status === "ACTIVE" && row.count > 0)
-                  .sort((a, b) => b.count - a.count)
-                  .slice(0, 8)
-                  .map((row) => ({ key: `${row.role}-${row.status}`, label: row.label, value: row.count }))}
-              />
+      {(views || stages) && (
+        <div className="grid gap-4 xl:grid-cols-5">
+          {views && <MetricPerDayChart className={stages ? "xl:col-span-3" : "xl:col-span-5"} report={views} metric="views" title="Listing views per day" noun={VIEWS_NOUN} href="/admin/analytics" hrefLabel="Analytics" />}
+          {stages && (
+            <Panel className={views ? "xl:col-span-2" : "xl:col-span-5"} title="Requests by stage" intro="Where every request stands now.">
+              <Bars items={stages.map((stage) => ({ key: stage.stage, label: stage.label, value: stage.count }))} />
             </Panel>
           )}
         </div>
       )}
-      <AdminBi user={user} overview={overview} views={views} />
-    </section>
+    </>
   );
 }
 
-// ---- Loading ------------------------------------------------------------------------------
-
-function StatsLoading({ id, title }: { id: string; title: string }) {
+/** Accounts by role, for the administrator's insights tab. Null when the role has no accounts section. */
+export function AccountsByRole({ overview }: { overview: AdminOverview }) {
+  const rows = (overview.accounts?.by_role ?? []).filter((row) => row.status === "ACTIVE" && row.count > 0).sort((a, b) => b.count - a.count).slice(0, 8);
+  if (rows.length === 0) return null;
   return (
-    <section aria-labelledby={id} aria-busy="true" className="space-y-4">
-      <h2 id={id} className="text-2xl">
-        {title}
-      </h2>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="h-24 rounded-lg bg-sunken" />
-        ))}
-      </div>
-    </section>
+    <Panel title="Accounts by role" intro="Active roles, largest first." href="/admin/users" hrefLabel="Accounts">
+      <Bars items={rows.map((row) => ({ key: `${row.role}-${row.status}`, label: row.label, value: row.count }))} />
+    </Panel>
   );
-}
-
-/** A report that may be absent: `null` from the loader (not asked for) or a failure both read as "no data". */
-export function useAsync<T>(load: () => Promise<{ ok: true; data: T } | { ok: false } | null>): { loading: boolean; data: T | null } {
-  const wrapped = useCallback(async () => {
-    const result = await load();
-    return { ok: true as const, status: 200, data: result && result.ok ? result.data : null };
-  }, [load]);
-  const { state } = useApi<T | null>(wrapped);
-  return { loading: state.status === "loading", data: state.status === "ready" ? state.data : null };
 }

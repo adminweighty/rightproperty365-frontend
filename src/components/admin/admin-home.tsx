@@ -1,11 +1,13 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BarChart3, LayoutDashboard, ListChecks, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AdminGate } from "@/components/admin/admin-gate";
-import { AdminStats } from "@/components/dashboard/dashboard-stats";
+import { AdminBi } from "@/components/dashboard/dashboard-bi";
+import { DashboardHero, DashboardTabs, HeroFact } from "@/components/dashboard/dashboard-charts";
+import { AdminOverviewStats, useAdminViews } from "@/components/dashboard/dashboard-stats";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Stagger } from "@/components/motion/stagger";
 import { formatWhen, LoadError, LoadingBlock, StatTile } from "@/components/portal/portal-ui";
@@ -383,109 +385,147 @@ function useDevelopmentsWaiting(user: User) {
   return count;
 }
 
+/**
+ * The administrator portal's dashboard: a welcome band, then tabs, so the
+ * page is read a part at a time. Overview has what waits and the headline
+ * figures; Insights the charts; Queues the applications, listings and
+ * requests by status; Tools every page of the console, the roles and the
+ * session.
+ */
 function Home({ user }: { user: User }) {
   const { signOut } = useAuth();
   const router = useRouter();
   const { state, reload } = useApi(getAdminOverview);
   const awaitingPayment = useAwaitingPayment(user);
   const developmentsWaiting = useDevelopmentsWaiting(user);
+  const { views } = useAdminViews(user);
+  const data = state.status === "ready" ? state.data : null;
+  const listingsWaiting = data?.listings?.by_status.find((item) => item.status === "PENDING_REVIEW")?.count ?? 0;
+  const waiting = (data?.verifications?.waiting ?? 0) + listingsWaiting + (data?.requests?.routing_exceptions.open ?? 0);
+  const firstName = user.name.split(" ")[0] || user.name;
+
+  const tools = (
+    <div className="space-y-8">
+      <Tools user={user} />
+
+      {(hasPlatformRole(user, LEASE_TEMPLATE_ROLES) || hasPlatformRole(user, SIGNING_OVERSIGHT_ROLES)) && (
+        <SectionCard
+          id="admin-signing"
+          title="Leases and signing"
+          intro="The sample lease templates anyone can copy, and every lease and document sent for signature (read-only)."
+        >
+          <div className="mt-5 flex flex-wrap gap-3">
+            {hasPlatformRole(user, LEASE_TEMPLATE_ROLES) && <ButtonLink href="/admin/lease-templates">Sample templates</ButtonLink>}
+            {hasPlatformRole(user, SIGNING_OVERSIGHT_ROLES) && (
+              <>
+                <ButtonLink href="/admin/leases" variant="secondary">
+                  All leases
+                </ButtonLink>
+                <ButtonLink href="/admin/agreements" variant="secondary">
+                  All agreements
+                </ButtonLink>
+              </>
+            )}
+          </div>
+        </SectionCard>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <h2 className="text-2xl">Your administrator roles</h2>
+          <ul className="mt-4 space-y-3">
+            {user.platform_roles.map((assignment) => (
+              <li key={`${assignment.role}-${assignment.market_code ?? "all"}`} className="flex items-center justify-between gap-3">
+                <span className="text-ink">{platformRoleLabels[assignment.role as PlatformRole] ?? titleFromCode(assignment.role)}</span>
+                <Badge tone="accent">{assignment.market_code ?? "All markets"}</Badge>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 break-all text-sm text-muted">{user.email}</p>
+        </Card>
+
+        <Card>
+          <h2 className="text-2xl">Your session</h2>
+          <p className="mt-2 leading-relaxed text-muted">
+            Administrator sessions end after 30 minutes without activity. Every change you make to accounts,
+            subscriptions, plans and reference data is kept in the audit log.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <ButtonLink href="/admin/security" variant="secondary">
+              Two-step sign-in
+            </ButtonLink>
+            <Button
+              variant="secondary"
+              onClick={async () => {
+                await signOut();
+                router.push("/admin/sign-in");
+              }}
+            >
+              Sign out
+            </Button>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
 
   return (
     <>
-      <p className="text-sm font-medium text-primary-ink">Administration</p>
-      <h1 className="enter-rise mt-1 text-4xl">Welcome, {user.name}</h1>
+      <DashboardHero
+        eyebrow="Administrator portal"
+        title={`Welcome, ${firstName}`}
+        text="What is waiting for a decision, and how the platform is doing."
+        aside={
+          data && (
+            <div className="flex gap-3">
+              <HeroFact value={waiting} label={waiting === 1 ? "item waiting" : "items waiting"} />
+              {data.accounts && <HeroFact value={data.accounts.last_7_days} label="new accounts, 7 days" />}
+            </div>
+          )
+        }
+      />
 
       <p role="status" className="sr-only">
         {state.status === "ready" ? "The overview has loaded." : ""}
       </p>
 
-      <div className="mt-8 space-y-12">
+      <div className="mt-6">
         {state.status === "loading" && <LoadingBlock label="Loading the overview" rows={3} />}
-        {state.status === "error" && <LoadError failure={state.failure} onRetry={reload} />}
-        {state.status === "ready" && (
-          <>
-            <Attention data={state.data} awaitingPayment={awaitingPayment} developmentsWaiting={developmentsWaiting} />
-            <AdminStats user={user} overview={state.data} />
-            {state.data.sections.length === 0 ? (
-              <Card>
-                <h2 className="text-2xl">No figures for your role here</h2>
-                <p className="mt-2 text-muted">
-                  The overview counts accounts, applications, listings and requests. Open the pages your role works on
-                  below.
-                </p>
-              </Card>
-            ) : (
-              <Sections data={state.data} />
-            )}
-          </>
+        {state.status === "error" && (
+          <div className="space-y-8">
+            <LoadError failure={state.failure} onRetry={reload} />
+            {tools}
+          </div>
         )}
-
-        <Tools user={user} />
-
-        {(hasPlatformRole(user, LEASE_TEMPLATE_ROLES) || hasPlatformRole(user, SIGNING_OVERSIGHT_ROLES)) && (
-          <SectionCard
-            id="admin-signing"
-            title="Leases and signing"
-            intro="The sample lease templates anyone can copy, and every lease and document sent for signature (read-only)."
-          >
-            <div className="mt-5 flex flex-wrap gap-3">
-              {hasPlatformRole(user, LEASE_TEMPLATE_ROLES) && <ButtonLink href="/admin/lease-templates">Sample templates</ButtonLink>}
-              {hasPlatformRole(user, SIGNING_OVERSIGHT_ROLES) && (
-                <>
-                  <ButtonLink href="/admin/leases" variant="secondary">
-                    All leases
-                  </ButtonLink>
-                  <ButtonLink href="/admin/agreements" variant="secondary">
-                    All agreements
-                  </ButtonLink>
-                </>
-              )}
-            </div>
-          </SectionCard>
+        {data && (
+          <DashboardTabs
+            label="Dashboard sections"
+            tabs={[
+              {
+                id: "overview",
+                label: "Overview",
+                icon: LayoutDashboard,
+                content: (
+                  <>
+                    <Attention data={data} awaitingPayment={awaitingPayment} developmentsWaiting={developmentsWaiting} />
+                    {data.sections.length === 0 && !views ? (
+                      <Card>
+                        <h2 className="text-2xl">No figures for your role here</h2>
+                        <p className="mt-2 text-muted">The overview counts accounts, applications, listings and requests. Open the pages your role works on under Tools.</p>
+                      </Card>
+                    ) : (
+                      <AdminOverviewStats overview={data} views={views} />
+                    )}
+                  </>
+                ),
+              },
+              { id: "insights", label: "Insights", icon: BarChart3, content: <AdminBi user={user} overview={data} views={views} /> },
+              ...(data.sections.length > 0 ? [{ id: "queues", label: "Queues", icon: ListChecks, count: waiting, content: <Sections data={data} /> }] : []),
+              { id: "tools", label: "Tools", icon: Wrench, content: tools },
+            ]}
+          />
         )}
-
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card>
-            <h2 className="text-2xl">Your administrator roles</h2>
-            <ul className="mt-4 space-y-3">
-              {user.platform_roles.map((assignment) => (
-                <li
-                  key={`${assignment.role}-${assignment.market_code ?? "all"}`}
-                  className="flex items-center justify-between gap-3"
-                >
-                  <span className="text-ink">
-                    {platformRoleLabels[assignment.role as PlatformRole] ?? titleFromCode(assignment.role)}
-                  </span>
-                  <Badge tone="accent">{assignment.market_code ?? "All markets"}</Badge>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 break-all text-sm text-muted">{user.email}</p>
-          </Card>
-
-          <Card>
-            <h2 className="text-2xl">Your session</h2>
-            <p className="mt-2 leading-relaxed text-muted">
-              Administrator sessions end after 30 minutes without activity. Every change you make to accounts,
-              subscriptions, plans and reference data is kept in the audit log.
-            </p>
-            <ButtonLink href="/admin/security" variant="secondary" className="mt-4">
-              Two-step sign-in
-            </ButtonLink>
-          </Card>
-        </div>
       </div>
-
-      <Button
-        variant="secondary"
-        className="mt-8"
-        onClick={async () => {
-          await signOut();
-          router.push("/admin/sign-in");
-        }}
-      >
-        Sign out
-      </Button>
     </>
   );
 }

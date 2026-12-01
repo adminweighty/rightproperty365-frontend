@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, BarChart3, Briefcase, Inbox, LayoutDashboard, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -8,7 +8,9 @@ import { RemindersDueCard } from "@/components/agent/contacts/reminders-due-card
 import { useAuth } from "@/components/auth/auth-provider";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { CountUp } from "@/components/motion/count-up";
-import { ProfessionalStats } from "@/components/dashboard/dashboard-stats";
+import { ProfessionalBi } from "@/components/dashboard/dashboard-bi";
+import { DashboardHero, DashboardTabs, HeroFact, StatsLoading } from "@/components/dashboard/dashboard-charts";
+import { ProfessionalOverview, useProfessionalReports } from "@/components/dashboard/dashboard-stats";
 import { PackageUsageCard, packageAccounts } from "@/components/packages/package-card";
 import { Stagger } from "@/components/motion/stagger";
 import { EmptyState, formatWhen, LoadError, LoadingBlock, StatTile } from "@/components/portal/portal-ui";
@@ -577,6 +579,10 @@ function Home({ firstName }: { firstName: string }) {
     if (isAdminDashboard) router.replace("/admin");
   }, [isAdminDashboard, router]);
 
+  if (state.status === "ready" && !isAdminDashboard && (state.data.kind === "PROFESSIONAL" || state.data.kind === "DIRECT_OWNER")) {
+    return <ProfessionalHome data={state.data} firstName={firstName} welcome={welcome} />;
+  }
+
   return (
     <>
       <p className="text-sm font-medium text-primary-ink">Dashboard</p>
@@ -642,9 +648,6 @@ function Body({ data }: { data: Dashboard }) {
 
       {openApplications.length > 0 && <Onboarding entries={openApplications} />}
 
-      {/* Professionals and owners who advertise: their listings and enquiries over the last 30 days. */}
-      {professional && <ProfessionalStats data={data} />}
-
       <Counters data={data} />
 
       {data.capabilities.receives_requests && <ReceivedRequests data={data} />}
@@ -665,6 +668,106 @@ function Body({ data }: { data: Dashboard }) {
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * The professional portal's dashboard (agents, agencies, managers, hosts,
+ * developers and owners who advertise): a welcome band, then tabs, so the
+ * page is read a part at a time. Overview has what needs attention and the
+ * headline figures; Performance the charts; Activity the requests,
+ * appointments and counts; Workspace the package, the tools and the team.
+ * Customers keep the page as it was (`Body`).
+ */
+function ProfessionalHome({ data, firstName, welcome }: { data: Dashboard; firstName: string; welcome: boolean }) {
+  const reports = useProfessionalReports(data);
+  const openApplications = data.onboarding.filter((entry) => entry.status !== "APPROVED");
+  const live = data.counters.find((counter) => counter.key === "listings.status.PUBLISHED")?.value ?? null;
+
+  return (
+    <>
+      <DashboardHero
+        eyebrow="Professional portal"
+        title={`Hello, ${firstName}`}
+        text={intro[data.kind]}
+        aside={
+          <div className="flex gap-3">
+            <HeroFact value={data.needs_attention} label={data.needs_attention === 1 ? "needs your attention" : "need your attention"} />
+            {live !== null && <HeroFact value={live} label={live === 1 ? "listing live" : "listings live"} />}
+          </div>
+        }
+      >
+        {data.roles.length > 0 && (
+          <ul className="flex flex-wrap gap-2" aria-label="Your roles">
+            {data.roles.map((role) => (
+              <li key={role.role}>
+                <Badge tone={role.status === "ACTIVE" ? "success" : role.status === "REJECTED" ? "danger" : "neutral"}>
+                  {role.label}
+                  {role.status === "PENDING_VERIFICATION" && " (being checked)"}
+                  {role.status === "REJECTED" && " (not approved)"}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </DashboardHero>
+      {welcome && <Alert tone="success" title="Your email address is confirmed. Welcome to RightProperty365." className="mt-4" />}
+      <p role="status" className="sr-only">
+        Your dashboard has loaded.
+      </p>
+
+      <div className="mt-6">
+        <DashboardTabs
+          label="Dashboard sections"
+          tabs={[
+            {
+              id: "overview",
+              label: "Overview",
+              icon: LayoutDashboard,
+              content: (
+                <>
+                  <NextActions actions={data.next_actions} quietText="Nothing needs your attention right now." />
+                  <ProfessionalOverview reports={reports} />
+                </>
+              ),
+            },
+            {
+              id: "performance",
+              label: "Performance",
+              icon: BarChart3,
+              content: reports.loading ? <StatsLoading label="Loading your charts" /> : <ProfessionalBi views={reports.views} funnel={reports.funnel} analyticsHref={reports.analyticsHref} funnelHref={reports.funnelHref} />,
+            },
+            {
+              id: "activity",
+              label: "Activity",
+              icon: Inbox,
+              count: data.needs_attention,
+              content: (
+                <div className="space-y-10">
+                  <Counters data={data} />
+                  {data.capabilities.receives_requests && <ReceivedRequests data={data} />}
+                  <MyRequests data={data} />
+                  <Appointments data={data} />
+                  {data.kind === "PROFESSIONAL" && data.organisations.length > 0 && <RemindersDueCard organisations={data.organisations} />}
+                </div>
+              ),
+            },
+            {
+              id: "workspace",
+              label: "Workspace",
+              icon: Briefcase,
+              content: (
+                <div className="space-y-10">
+                  {openApplications.length > 0 && <Onboarding entries={openApplications} />}
+                  {data.capabilities.manages_listings && <PackageUsageCard accounts={packageAccounts(data)} />}
+                  <Workspace data={data} />
+                </div>
+              ),
+            },
+          ]}
+        />
+      </div>
+    </>
   );
 }
 

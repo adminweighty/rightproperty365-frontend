@@ -64,8 +64,7 @@ export function SiteMenu({ items, secondary = [] }: Props) {
   return (
     <details
       ref={details}
-      // A portal's menus only fit inline from `xl`, so its menu button stays until then.
-      className={portal ? "group xl:hidden" : "group lg:hidden"}
+      className="group lg:hidden"
       onToggle={(event) => {
         const isOpen = event.currentTarget.open;
         setOpen(isOpen);
