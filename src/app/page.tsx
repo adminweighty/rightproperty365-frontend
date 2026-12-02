@@ -204,17 +204,18 @@ function Hero({
           {photo}
         </div>
       )}
-      <Container className="flex justify-center pb-8 pt-40 sm:pt-48 md:items-center md:py-16 lg:min-h-[40rem]">
-        <div className="enter-rise w-full max-w-3xl rounded-xl bg-surface p-5 text-center shadow-lg sm:p-8 md:p-10">
+      <Container className="flex justify-center pb-8 pt-32 sm:pt-40 md:items-center md:py-12 lg:min-h-[30rem]">
+        {/* See-through: the photo shows behind the box, blurred so the words stay readable. The fields inside stay solid. */}
+        <div className="enter-rise w-full max-w-4xl rounded-xl border border-white/40 bg-surface/55 p-5 text-center shadow-lg backdrop-blur-md sm:px-8 sm:py-6">
           <span aria-hidden="true" className="rule-brand mx-auto block w-12" />
-          <p data-hero-item className="mt-4 text-sm font-semibold text-primary-ink">
+          <p data-hero-item className="mt-3 text-sm font-semibold text-primary-ink">
             <BadgeCheck className="mr-1.5 inline size-4 align-[-0.2em]" aria-hidden="true" />
             {eyebrow}
           </p>
-          <h1 className="mt-3 text-3xl leading-tight sm:text-4xl md:text-5xl">
+          <h1 className="mt-2 text-3xl leading-tight sm:text-4xl">
             Find the <span className="mark-brand">right property</span> any day of the year
           </h1>
-          <p data-hero-item className="mx-auto mt-3 max-w-xl leading-relaxed text-muted md:text-lg">
+          <p data-hero-item className="mx-auto mt-2 max-w-2xl leading-relaxed text-ink">
             Homes, commercial space and land from agents and owners we have checked. Send one
             enquiry and follow it until you get an answer.
           </p>
@@ -230,7 +231,7 @@ function Hero({
 function HomeFallback() {
   return (
     <Hero eyebrow="Verified property" busy>
-      <div className="mt-6 h-[24.25rem] rounded-lg bg-sunken sm:h-[17.25rem] lg:h-[13.75rem]" />
+      <div className="mt-4 h-[23.5rem] rounded-lg bg-sunken sm:h-[16.5rem] lg:h-[9.5rem]" />
     </Hero>
   );
 }
@@ -332,7 +333,7 @@ async function HomeContent() {
           )
         }
       >
-        <HeroSearch options={searchOptions} className="mt-6" />
+        <HeroSearch options={searchOptions} className="mt-4" />
       </Hero>
 
       {/* Trust strip: three counts from the API. */}

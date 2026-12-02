@@ -48,12 +48,12 @@ export function HeroSearch({ options, className }: Props) {
       className={cn("text-left", className)}
     >
       {options.deals.length > 0 && (
-        <fieldset className="flex justify-center border-b border-line">
+        <fieldset className="flex justify-center border-b border-line-strong">
           <legend className="sr-only">Buy or rent</legend>
           {options.deals.map((deal, index) => (
             <label
               key={deal.value}
-              className="relative flex min-h-12 min-w-28 cursor-pointer items-center justify-center px-5 text-base font-semibold text-muted transition-colors hover:text-ink has-checked:text-primary-ink has-checked:after:absolute has-checked:after:inset-x-0 has-checked:after:-bottom-px has-checked:after:h-[3px] has-checked:after:rounded-full has-checked:after:bg-primary has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-focus"
+              className="relative flex min-h-12 min-w-28 cursor-pointer items-center justify-center px-5 text-base font-semibold text-ink transition-colors hover:text-primary-ink has-checked:text-primary-ink has-checked:after:absolute has-checked:after:inset-x-0 has-checked:after:-bottom-px has-checked:after:h-[3px] has-checked:after:rounded-full has-checked:after:bg-primary has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-focus"
             >
               <input
                 type="radio"
@@ -68,8 +68,14 @@ export function HeroSearch({ options, className }: Props) {
         </fieldset>
       )}
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="sm:col-span-2">
+      <div
+        className={cn(
+          "mt-3 grid gap-3 sm:grid-cols-2",
+          // One row on a wide screen: the place is the widest field, the button only as wide as its words.
+          options.currency ? "lg:grid-cols-[1.6fr_1.2fr_1fr_1fr_auto]" : "lg:grid-cols-[1.8fr_1.3fr_1fr_auto]",
+        )}
+      >
+        <div className="sm:col-span-2 lg:col-span-1">
           <label htmlFor="hero-location" className="sr-only">
             Location: country, region, city or suburb
           </label>
@@ -122,7 +128,7 @@ export function HeroSearch({ options, className }: Props) {
           Search
         </Button>
       </div>
-      <p className="mt-3 text-center">
+      <p className="mt-1 text-center">
         <Link
           href="/listings?advanced=1#advanced-search"
           className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary-ink hover:underline"
