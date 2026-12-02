@@ -72,7 +72,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <SiteFooter />
               <SiteMotion />
               {/* A new page opens at its top, wherever the link to it was. */}
-              <ScrollToTop />
+              {/* It reads the address, which is only known at request time: inside Suspense, or prerendering fails. */}
+              <Suspense fallback={null}>
+                <ScrollToTop />
+              </Suspense>
               {/* First-party listing measurement: a client island that renders nothing (src/lib/analytics). */}
               <AnalyticsRoot />
             </NotificationsProvider>

@@ -23,7 +23,7 @@ export function PhotoTile({ href, title, count, photo }: Props) {
   return (
     <li className="w-[15.5rem] shrink-0 snap-start sm:w-[17rem] lg:w-auto">
       <Link href={href} className="group block rounded-lg">
-        <span className="relative block aspect-[4/3] overflow-hidden rounded-lg bg-sunken">
+        <span className="relative block aspect-[3/2] overflow-hidden rounded-lg bg-sunken">
           {photo && (
             <Image
               src={photo.src}
@@ -36,8 +36,8 @@ export function PhotoTile({ href, title, count, photo }: Props) {
             />
           )}
         </span>
-        <span className="mt-3 block px-1 pb-1">
-          <span className="block text-lg font-bold text-ink decoration-line-accent decoration-2 underline-offset-4 group-hover:underline">
+        <span className="mt-2 block px-1 pb-1">
+          <span className="block text-base font-bold text-ink decoration-line-accent decoration-2 underline-offset-4 group-hover:underline">
             {title}
           </span>
           <span className="block text-sm tabular-nums text-muted">{count}</span>

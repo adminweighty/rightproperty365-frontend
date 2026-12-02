@@ -150,11 +150,11 @@ export function ListingCard({ listing, isNew, periods, stay, photoLoading, impre
       <div className="relative">
         <ListingMedia
           photo={listing.photos[0]}
-          sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
+          sizes="(min-width: 1280px) 300px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
           priority={photoLoading === "high"}
           eager={photoLoading === "eager"}
           zoomOnHover
-          className="aspect-[4/3]"
+          className="aspect-[3/2]"
         />
         <div className="absolute left-3 right-16 top-3 flex flex-wrap gap-1.5">
           <span className={`${tag} bg-primary text-on-primary`}>{listing.deal.label}</span>
@@ -171,9 +171,9 @@ export function ListingCard({ listing, isNew, periods, stay, photoLoading, impre
         <SaveListingButton listingId={listing.id} title={listing.title} className="absolute right-3 top-3 z-20" />
       </div>
 
-      <div className="flex flex-1 flex-col gap-2 p-5">
-        <ListingPrice listing={listing} periods={periods} className="text-2xl" />
-        <h3 className="font-sans text-base font-medium tracking-normal text-ink">
+      <div className="flex flex-1 flex-col gap-1.5 p-4">
+        <ListingPrice listing={listing} periods={periods} className="text-xl" />
+        <h3 className="font-sans text-[0.9375rem] font-medium leading-snug tracking-normal text-ink">
           {/* The stretched link makes the whole card one target. */}
           <Link
             href={listingHref(listing, stay)}
@@ -188,7 +188,7 @@ export function ListingCard({ listing, isNew, periods, stay, photoLoading, impre
             {place}
           </p>
         )}
-        <div className="mt-auto flex flex-wrap items-end justify-between gap-x-4 gap-y-3 border-t border-line pt-3">
+        <div className="mt-auto flex flex-wrap items-end justify-between gap-x-3 gap-y-2 border-t border-line pt-2.5">
           <ListingFacts listing={listing} />
           <AdvertiserCompact advertiser={listing.advertiser} className="ml-auto" />
         </div>
@@ -217,7 +217,7 @@ export const cardLift = "motion-safe:[&:hover>article]:-translate-y-1";
  */
 export function ListingGrid({ listings, periods, stay, placement, rankOffset = 0 }: GridProps) {
   return (
-    <Stagger as="ul" solid={3} className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <Stagger as="ul" solid={4} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {listings.map((listing, index) => (
         <li key={listing.id} className={`flex [&>article]:w-full ${cardLift}`}>
           <ListingCard

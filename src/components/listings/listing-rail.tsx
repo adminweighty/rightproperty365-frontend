@@ -140,10 +140,10 @@ export function ListingRail({ label, listings, newIds = [], periods, placement =
         tabIndex={0}
         role="region"
         aria-label={`${label}, scrollable`}
-        className="-mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-px-4 px-4 pb-4 pt-2 [scrollbar-width:none] md:-mx-8 md:scroll-px-8 md:px-8 [&::-webkit-scrollbar]:hidden"
+        className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-3 pt-2 [scrollbar-width:none] md:-mx-8 md:scroll-px-8 md:px-8 [&::-webkit-scrollbar]:hidden"
       >
         {listings.map((listing, index) => (
-          <li key={listing.id} className={`flex w-[17.5rem] shrink-0 snap-start [&>article]:w-full sm:w-[22rem] ${cardLift}`}>
+          <li key={listing.id} className={`flex w-[15rem] shrink-0 snap-start [&>article]:w-full sm:w-[17.5rem] ${cardLift}`}>
             <ListingCard
               listing={listing}
               isNew={newIds.includes(listing.id)}
@@ -206,7 +206,7 @@ export function ListingRail({ label, listings, newIds = [], periods, placement =
                 <X className="size-5" aria-hidden="true" />
               </button>
             </div>
-            <ul className="grid gap-5 overflow-y-auto bg-sunken p-5 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-4 overflow-y-auto bg-sunken p-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {listings.map((listing) => (
                 <li key={listing.id} className="flex [&>article]:w-full">
                   {/* The same listings as the row: their impressions were counted there. */}

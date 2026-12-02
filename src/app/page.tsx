@@ -381,17 +381,17 @@ async function HomeContent() {
       )}
 
       {newest.items.length > 0 ? (
-        <Container className="pt-14 md:pt-20">
+        <Container className="pt-10 md:pt-14">
           <SectionHeading
             title="New listings"
             note="The newest properties on the market."
             href="/listings"
             linkLabel="View all"
           />
-          <ListingRail label="New listings" listings={newest.items.slice(0, 8)} newIds={newIds} periods={periods} className="mt-8" />
+          <ListingRail label="New listings" listings={newest.items.slice(0, 8)} newIds={newIds} periods={periods} className="mt-5" />
         </Container>
       ) : (
-        <Container className="pt-14 md:pt-20">
+        <Container className="pt-10 md:pt-14">
           <p className="rounded-lg border border-dashed border-line-strong p-10 text-center text-muted">
             No properties are listed yet. New listings appear here as soon as they are published.
           </p>
@@ -400,12 +400,12 @@ async function HomeContent() {
 
       {featured.length > 0 && (
         <section className="mt-14 border-y border-line bg-soft md:mt-20">
-          <Container className="py-14 md:py-20">
+          <Container className="py-10 md:py-14">
             <SectionHeading
               title="Featured homes"
               note="Properties our agencies have chosen to put forward this week."
             />
-            <div className="mt-8">
+            <div className="mt-5">
               <ListingGrid listings={featured.slice(0, 6)} periods={periods} placement="home" />
             </div>
           </Container>
@@ -413,7 +413,7 @@ async function HomeContent() {
       )}
 
       {(cities.length > 0 || countries.length > 1) && (
-        <Container className="pt-14 md:pt-20">
+        <Container className="pt-10 md:pt-14">
           <SectionHeading
             title={cities.length > 0 ? "Explore by city" : "Explore by country"}
             note="See what is on the market where you want to live or work."
@@ -436,7 +436,7 @@ async function HomeContent() {
             </nav>
           )}
           {cities.length > 0 && (
-          <PhotoTileRow className="mt-8">
+          <PhotoTileRow className="mt-5">
             {cities.map((city) => {
               // Cities without their own artwork borrow a photo from a listing there.
               const artwork = cityArtwork(city.code);
@@ -478,22 +478,22 @@ async function HomeContent() {
       {dealRows.map(
         (row) =>
           row.listings.length > 0 && (
-            <Container key={row.href} className="pt-14 md:pt-20">
+            <Container key={row.href} className="pt-10 md:pt-14">
               <SectionHeading title={row.title} href={row.href} linkLabel="View all" />
-              <ListingRail label={row.title} listings={row.listings} newIds={newIds} periods={periods} className="mt-8" />
+              <ListingRail label={row.title} listings={row.listings} newIds={newIds} periods={periods} className="mt-5" />
             </Container>
           ),
       )}
 
       {otherRow.listings.length > 0 && (
-        <Container className="pt-14 md:pt-20">
+        <Container className="pt-10 md:pt-14">
           <SectionHeading title={otherRow.title} />
-          <ListingRail label={otherRow.title} listings={otherRow.listings} newIds={newIds} periods={periods} className="mt-8" />
+          <ListingRail label={otherRow.title} listings={otherRow.listings} newIds={newIds} periods={periods} className="mt-5" />
         </Container>
       )}
 
       <section className="mt-14 border-y border-line bg-soft md:mt-20">
-        <Container className="py-14 md:py-20">
+        <Container className="py-10 md:py-14">
           <SectionHeading title="Browse by category" />
           <Stagger as="ul" className="mt-8 grid gap-4 md:grid-cols-2">
             {sets.property_categories.map((category) => {
@@ -527,7 +527,7 @@ async function HomeContent() {
         </Container>
       </section>
 
-      <Container className="pt-14 md:pt-20">
+      <Container className="pt-10 md:pt-14">
         {advertisers.length > 0 && (
           <>
             <SectionHeading
@@ -536,7 +536,7 @@ async function HomeContent() {
               href="/directory/agencies"
               linkLabel="All agencies"
             />
-            <div className="mt-8">
+            <div className="mt-5">
               <ProfileGrid profiles={advertisers} />
             </div>
           </>
@@ -547,7 +547,7 @@ async function HomeContent() {
           note="Estate agents, solicitors, developers, property managers, hosts and the services around a move."
           href="/directory"
           linkLabel="All professionals"
-          className={advertisers.length > 0 ? "mt-14 md:mt-20" : undefined}
+          className={advertisers.length > 0 ? "mt-10 md:mt-14" : undefined}
         />
         <Stagger as="ul" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {kinds.map((kind) => (
@@ -568,7 +568,7 @@ async function HomeContent() {
       </Container>
 
       <section className="mt-14 border-y border-line bg-tint md:mt-20">
-        <Container className="py-14 md:py-20">
+        <Container className="py-10 md:py-14">
           <SectionHeading
             title="How it works"
             note="Three steps, and you always know where your enquiry stands."
@@ -610,14 +610,14 @@ async function HomeContent() {
         (an empty set) has nothing to show, so the section is left out.
       */}
       {roleGroups.length > 0 && (
-        <Container className="pt-14 md:pt-20">
+        <Container className="pt-10 md:pt-14">
           <section id="for-professionals" aria-labelledby="roles-heading">
             <SectionHeading
               id="roles-heading"
               title="Who RightProperty365 is for"
               note="Choose how you work with property when you create an account. Roles for professionals, businesses and owners are active once we have verified them."
             />
-            <div className="mt-8">
+            <div className="mt-5">
               <RoleGroups groups={roleGroups} />
             </div>
             <Reveal className="mt-6 flex flex-col items-start gap-5 rounded-xl border border-line bg-soft p-6 md:flex-row md:items-center md:justify-between md:p-8">
