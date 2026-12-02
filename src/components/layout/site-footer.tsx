@@ -75,7 +75,7 @@ async function CountryLinks() {
 }
 
 /**
- * Every directory the API lists (Real Estate Agencies, Estate Agents,
+ * Every directory the API lists (Real Estate Agencies, Independent Agents,
  * Solicitors, ...), so a new directory appears here without a change to the
  * app. If they cannot be loaded, the link to the directory hub is enough.
  */

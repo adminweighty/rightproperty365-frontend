@@ -58,7 +58,7 @@ Everything the site lists comes from the Go API (`api/openapi.yaml` in the backe
 | The availability calendar of a short stay: with the page, and again in the browser after a refused request | `GET /v1/listings/{slug}/availability` |
 | A request to stay (dates and guests; not a booking), with every other customer request | `POST /v1/property-requests` |
 | Suggestions when a keyword search finds nothing | `GET /v1/listings/suggest` |
-| Directories with counts (Real Estate Agencies, Estate Agents, Solicitors and the rest), directory lists, profiles, the footer's directory links | `GET /v1/directory`, `/v1/directory/{kind}`, `/v1/directory/{kind}/{slug}` |
+| Directories with counts (Real Estate Agencies, Independent Agents, Solicitors and the rest), directory lists, profiles, the footer's directory links | `GET /v1/directory`, `/v1/directory/{kind}`, `/v1/directory/{kind}/{slug}` |
 | Who advertises a listing (name, title, logo, whether they are verified) and when they were verified | `advertiser.display`, `advertiser.agent_display` and `verification` of a listing |
 | Logos of agencies, businesses and agents, loaded by the visitor's browser | `GET /v1/directory/{kind}/{slug}/logo` (the public API address in front of the path the API gives) |
 | The numbers of the assurance band on the landing page | `GET /v1/trust/summary` |

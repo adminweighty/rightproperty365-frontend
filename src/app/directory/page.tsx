@@ -16,7 +16,7 @@ import { ApiBoundary } from "@/components/api-boundary";
 // "Professionals" is the name people see for what the code and the addresses call the directory.
 const title = "Find a property professional";
 const description =
-  "Find Real Estate Agencies, Estate Agents, Solicitors, Property Managers, Property Developers, Hosts and Property Services, each checked before they appear.";
+  "Find Real Estate Agencies, Independent Agents, Property Managers, Property Developers, Solicitors, Hosts and Property Services, each checked before they appear.";
 
 export const metadata: Metadata = {
   title,

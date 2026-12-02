@@ -369,7 +369,7 @@ The navigation below `lg`: a 44px menu button at the right of the header that op
 
 - Light: a `soft` background with a hairline and the 3px logo-colour band along its top. No dark or indigo footer.
 - Five columns from `lg`: the logo with one sentence, then "Property", "Professionals" and "Account" link columns and "Countries with listings". Two columns from `sm`, one on phones. Each link column is a `nav` named by its heading; links are 44px tall on phones.
-- "Professionals" lists every kind the API returns, by its label (Real Estate Agencies, Estate Agents, Solicitors and so on), then "Find a professional". If they cannot be loaded it shows that one link.
+- "Professionals" lists every kind the API returns, by its label (Real Estate Agencies, Independent Agents, Solicitors and so on), then "Find a professional". If they cannot be loaded it shows that one link.
 - "Countries with listings" links the six countries with the most listings to their result pages (`/listings?country=GB`), then "All countries". The API knows every country (249); the footer names only those with something to show. If they cannot be loaded it shows that one link.
 - Under the columns, a row of its own headed "Get the app": the three app-store links (`AppLinks`), side by side from `sm` and stacked at full width on phones.
 - Under the columns, a row of links in a `nav` named "Help and legal": Frequently asked questions, then Privacy Policy, "How we count views" (`/analytics-definitions`), Terms and Conditions, Refund Policy, End User Licence Agreement, from `src/lib/legal.ts`. One per line and 44px tall on phones; one wrapping row from `sm`.
