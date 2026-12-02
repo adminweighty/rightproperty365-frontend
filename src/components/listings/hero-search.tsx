@@ -14,7 +14,7 @@ type Props = {
 };
 
 /**
- * The landing-page search, inside the hero's white panel: one tab per deal
+ * The landing-page search, straight on the hero's tinted photograph (white words, solid fields): one tab per deal
  * type over one Location select (countries, regions, cities and suburbs in
  * one list, sent as `location=region:harare`), property type, highest price
  * (only when every listing is priced in one currency) and bedrooms, with a
@@ -48,12 +48,12 @@ export function HeroSearch({ options, className }: Props) {
       className={cn("text-left", className)}
     >
       {options.deals.length > 0 && (
-        <fieldset className="flex justify-center border-b border-line-strong">
+        <fieldset className="flex justify-center border-b border-white/40">
           <legend className="sr-only">Buy or rent</legend>
           {options.deals.map((deal, index) => (
             <label
               key={deal.value}
-              className="relative flex min-h-12 min-w-28 cursor-pointer items-center justify-center px-5 text-base font-semibold text-ink transition-colors hover:text-primary-ink has-checked:text-primary-ink has-checked:after:absolute has-checked:after:inset-x-0 has-checked:after:-bottom-px has-checked:after:h-[3px] has-checked:after:rounded-full has-checked:after:bg-primary has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-focus"
+              className="relative flex min-h-12 min-w-28 cursor-pointer items-center justify-center px-5 text-base font-semibold text-white/80 transition-colors hover:text-white has-checked:text-white has-checked:after:absolute has-checked:after:inset-x-0 has-checked:after:-bottom-px has-checked:after:h-[3px] has-checked:after:rounded-full has-checked:after:bg-white has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-white"
             >
               <input
                 type="radio"
@@ -70,7 +70,8 @@ export function HeroSearch({ options, className }: Props) {
 
       <div
         className={cn(
-          "mt-3 grid gap-3 sm:grid-cols-2",
+          // The fields are solid: the hero's text shadow stops here, and their own text colour returns.
+          "mt-3 grid gap-3 text-ink [text-shadow:none] sm:grid-cols-2",
           // One row on a wide screen: the place is the widest field, the button only as wide as its words.
           options.currency ? "lg:grid-cols-[1.6fr_1.2fr_1fr_1fr_auto]" : "lg:grid-cols-[1.8fr_1.3fr_1fr_auto]",
         )}
@@ -131,7 +132,7 @@ export function HeroSearch({ options, className }: Props) {
       <p className="mt-1 text-center">
         <Link
           href="/listings?advanced=1#advanced-search"
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary-ink hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-white hover:underline"
         >
           <SlidersHorizontal className="size-4" aria-hidden="true" />
           Advanced search
