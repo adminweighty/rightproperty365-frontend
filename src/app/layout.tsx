@@ -7,6 +7,7 @@ import { AuthProvider } from "@/components/auth/auth-provider";
 import { SavedListingsProvider } from "@/components/listings/saved-listings-provider";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { PortalShell } from "@/components/layout/portal-shell";
+import { ScrollToTop } from "@/components/layout/scroll-to-top";
 import { SiteHeader } from "@/components/layout/site-header";
 import { ReacceptanceBanner } from "@/components/legal/reacceptance-banner";
 import { TestSiteBanner } from "@/components/layout/test-site-banner";
@@ -70,6 +71,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <PortalShell>{children}</PortalShell>
               <SiteFooter />
               <SiteMotion />
+              {/* A new page opens at its top, wherever the link to it was. */}
+              <ScrollToTop />
               {/* First-party listing measurement: a client island that renders nothing (src/lib/analytics). */}
               <AnalyticsRoot />
             </NotificationsProvider>

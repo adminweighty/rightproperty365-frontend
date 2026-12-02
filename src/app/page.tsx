@@ -169,8 +169,9 @@ async function readHome() {
 }
 
 /**
- * The hero frame: a wide photograph with a white panel centred on it. The
- * panel holds the page's `h1` and the search, so the text is always on white.
+ * The hero frame: a wide photograph with the page's `h1` and the search
+ * centred on it, with no box behind them; a white glow keeps the words
+ * readable on the photo.
  * Used for the loaded page and for its loading state, so nothing moves when
  * the content arrives.
  *
@@ -205,8 +206,8 @@ function Hero({
         </div>
       )}
       <Container className="flex justify-center pb-8 pt-32 sm:pt-40 md:items-center md:py-12 lg:min-h-[30rem]">
-        {/* See-through: the photo shows behind the box, blurred so the words stay readable. The fields inside stay solid. */}
-        <div className="enter-rise w-full max-w-4xl rounded-xl border border-white/40 bg-surface/55 p-5 text-center shadow-lg backdrop-blur-md sm:px-8 sm:py-6">
+        {/* Fully transparent: no box, the words sit on the photo with a soft white glow so they stay readable. The fields inside stay solid. */}
+        <div className="enter-rise w-full max-w-4xl p-5 text-center [text-shadow:0_0_12px_rgb(255_255_255/0.95),0_0_2px_rgb(255_255_255/0.9)] sm:px-8 sm:py-6">
           <span aria-hidden="true" className="rule-brand mx-auto block w-12" />
           <p data-hero-item className="mt-3 text-sm font-semibold text-primary-ink">
             <BadgeCheck className="mr-1.5 inline size-4 align-[-0.2em]" aria-hidden="true" />
