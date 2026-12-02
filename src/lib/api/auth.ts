@@ -217,6 +217,8 @@ export const EMAIL_DELIVERY_ROLES: readonly PlatformRole[] = ["SUPER_ADMIN", "PL
 export const SUBSCRIPTION_READ_ROLES: readonly PlatformRole[] = ["SUPER_ADMIN", "FINANCE_ADMIN", "PLATFORM_ADMIN", "SUPPORT"];
 /** Change plans; record payments, reject and cancel subscriptions. */
 export const SUBSCRIPTION_MANAGE_ROLES: readonly PlatformRole[] = ["SUPER_ADMIN", "FINANCE_ADMIN"];
+/** Who may create, change and retire pricing packages and set the founding offer (API 0.65.1). Payments stay with SUBSCRIPTION_MANAGE_ROLES. */
+export const PLAN_MANAGE_ROLES: readonly PlatformRole[] = ["SUPER_ADMIN", "FINANCE_ADMIN", "PLATFORM_ADMIN"];
 /** Who keeps listing packages and assigns them (API 0.37.0); a MARKET_ADMIN only for its own countries. */
 export const PACKAGE_ROLES: readonly PlatformRole[] = ["SUPER_ADMIN", "PLATFORM_ADMIN", "MARKET_ADMIN"];
 /** Market administration (API 0.56.0; a MARKET_ADMIN edits its own countries, not their status). */

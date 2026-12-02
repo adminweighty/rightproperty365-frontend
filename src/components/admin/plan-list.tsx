@@ -10,7 +10,7 @@ import { useApi } from "@/components/portal/use-api";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { hasPlatformRole, SUBSCRIPTION_MANAGE_ROLES, SUBSCRIPTION_READ_ROLES, titleFromCode, type User } from "@/lib/api/auth";
+import { hasPlatformRole, PLAN_MANAGE_ROLES, SUBSCRIPTION_READ_ROLES, titleFromCode, type User } from "@/lib/api/auth";
 import { adminListPlans, type SubscriptionPlan } from "@/lib/api/subscriptions";
 import { formatAmount } from "@/lib/subscriptions";
 
@@ -49,7 +49,7 @@ function Plans({ user, roleLabels }: { user: User; roleLabels: Record<string, st
   const params = useSearchParams();
   const filter = FILTERS.find((item) => item.key === params.get("status")) ?? FILTERS[0];
   const { state, reload } = useApi(adminListPlans);
-  const manages = hasPlatformRole(user, SUBSCRIPTION_MANAGE_ROLES);
+  const manages = hasPlatformRole(user, PLAN_MANAGE_ROLES);
   const plans =
     state.status === "ready" ? state.data.plans.filter((plan) => filter.key === "all" || plan.status === filter.key) : [];
 

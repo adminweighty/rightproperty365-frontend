@@ -15,7 +15,7 @@ import { Field, fieldDescribedBy, Input, Textarea } from "@/components/ui/field"
 import { SearchableSelect, type SelectOption } from "@/components/ui/searchable-select";
 import {
   hasPlatformRole,
-  SUBSCRIPTION_MANAGE_ROLES,
+  PLAN_MANAGE_ROLES,
   SUBSCRIPTION_READ_ROLES,
   titleFromCode,
   type User,
@@ -349,7 +349,7 @@ function Form({
         </Alert>
       )}
       {!manages && plan?.status !== "RETIRED" && (
-        <p className="mt-2 text-muted">Read-only. Finance Administrators and Super Administrators change plans.</p>
+        <p className="mt-2 text-muted">Read-only. Super, Finance and Platform Administrators change packages.</p>
       )}
       {plan && (
         <p className="mt-2 max-w-2xl text-sm text-muted">
@@ -687,7 +687,7 @@ function Editor({ planId, roleLabels, currencies, user }: Props & { user: User }
     };
   }, [planId]);
   const { state, reload, replace } = useApi(load);
-  const manages = hasPlatformRole(user, SUBSCRIPTION_MANAGE_ROLES);
+  const manages = hasPlatformRole(user, PLAN_MANAGE_ROLES);
 
   if (state.status === "loading") return <LoadingBlock label="Loading the plan" rows={3} />;
   if (state.status === "error") {
@@ -716,10 +716,10 @@ function Editor({ planId, roleLabels, currencies, user }: Props & { user: User }
   );
 }
 
-/** `/admin/subscription-plans/new` and `/admin/subscription-plans/<id>`. SUPER_ADMIN and FINANCE_ADMIN change plans. */
+/** `/admin/subscription-plans/new` and `/admin/subscription-plans/<id>`. SUPER_ADMIN, FINANCE_ADMIN and PLATFORM_ADMIN change plans. */
 export function PlanEditor(props: Props) {
   return (
-    <RoleGate roles={props.planId ? SUBSCRIPTION_READ_ROLES : SUBSCRIPTION_MANAGE_ROLES} what={props.planId ? "the subscription plans" : "new plans"}>
+    <RoleGate roles={props.planId ? SUBSCRIPTION_READ_ROLES : PLAN_MANAGE_ROLES} what={props.planId ? "the subscription plans" : "new plans"}>
       {(user) => <Editor {...props} user={user} />}
     </RoleGate>
   );
