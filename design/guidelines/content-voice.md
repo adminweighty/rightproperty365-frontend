@@ -35,12 +35,12 @@ Role names are titles, written with capitals wherever they appear, including the
 | Group | Role names |
 | --- | --- |
 | Property Seekers | Prospective Buyer, Prospective Tenant |
-| Real Estate Professionals | Estate Agent, Sales Agent, Lettings Agent, Property Manager, Solicitor |
+| Real Estate Professionals | Independent Agent, Sales Agent, Lettings Agent, Property Manager, Solicitor |
 | Real Estate Businesses | Agency Principal, Agency Administrator, Agency Staff |
 | Property Owners | Landlord, Property Seller (Vendor) |
 | Other property businesses | Host, Property Developer, Property Service Provider |
 | Organisations | Real Estate Agency, Law Firm, Property Manager, Host, Property Developer, Property Service Provider |
-| Membership of an organisation | Agency Principal, Agency Administrator, Estate Agent, Agency Staff at an agency; Principal, Manager, Staff elsewhere |
+| Membership of an organisation | Agency Principal, Agency Administrator, Independent Agent, Agency Staff at an agency; Principal, Manager, Staff elsewhere |
 | RightProperty365 staff | Super Administrator, Platform Administrator, Market Administrator, Finance Administrator, Content Administrator, Moderator, Support |
 
 - Say "Property Seeker", "Prospective Buyer" or "Prospective Tenant", not "buyer or renter" or "consumer". "Customer" is fine for the person who sent a request, seen from the inbox.

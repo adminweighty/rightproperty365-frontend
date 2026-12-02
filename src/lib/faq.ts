@@ -54,7 +54,7 @@ export const faqCategories: FaqCategory[] = [
         question: "What is RightProperty365?",
         answer: [
           p(
-            "RightProperty365 is a property marketplace. You can search homes, commercial property and land for sale or to rent, find places for a short stay, and find property professionals and businesses such as Estate Agents, Solicitors and Property Managers.",
+            "RightProperty365 is a property marketplace. You can search homes, commercial property and land for sale or to rent, find places for a short stay, and find property professionals and businesses such as Independent Agents, Solicitors and Property Managers.",
           ),
           p(
             "We bring people together. We are not a party to any sale, lease or booking, and we are not an estate agent or a law firm.",
@@ -84,7 +84,7 @@ export const faqCategories: FaqCategory[] = [
         question: "Who puts the listings on the site?",
         answer: [
           p(
-            "Listings come from Real Estate Agencies and their Estate Agents, Landlords, Property Sellers (Vendors), Hosts and Property Developers. Each of them applies for their role and is checked by our team before the role becomes active.",
+            "Listings come from Real Estate Agencies and their Independent Agents, Landlords, Property Sellers (Vendors), Hosts and Property Developers. Each of them applies for their role and is checked by our team before the role becomes active.",
           ),
         ],
       },
@@ -378,7 +378,7 @@ export const faqCategories: FaqCategory[] = [
         answer: [
           p(
             link("Create an account", "/register"),
-            " and choose your role: Estate Agent, Solicitor, Property Manager, Landlord, Property Seller (Vendor), Host, Property Developer, Property Service Provider, or a role in a Real Estate Agency. After you confirm your email address you are taken to your application.",
+            " and choose your role: Independent Agent, Solicitor, Property Manager, Landlord, Property Seller (Vendor), Host, Property Developer, Property Service Provider, or a role in a Real Estate Agency. After you confirm your email address you are taken to your application.",
           ),
         ],
       },
@@ -482,7 +482,7 @@ export const faqCategories: FaqCategory[] = [
         question: "Are all listings verified?",
         answer: [
           p(
-            "Everyone who advertises on RightProperty365 is verified before their listings appear: every Estate Agent, Real Estate Agency, company and owner. A listing is shown only while whoever advertises it is verified. ",
+            "Everyone who advertises on RightProperty365 is verified before their listings appear: every Independent Agent, Real Estate Agency, company and owner. A listing is shown only while whoever advertises it is verified. ",
             link("What “Verified” means", "/faq#what-verified-means"),
             ".",
           ),

@@ -29,10 +29,10 @@ export const GIVEN_ROLES: GivenRole[] = ["MANAGER", "AGENT", "STAFF"];
 
 const agencyTitles: Record<GivenRole, string> = {
   MANAGER: "Agency Administrator",
-  AGENT: "Estate Agent",
+  AGENT: "Independent Agent",
   STAFF: "Agency Staff",
 };
-const otherTitles: Record<GivenRole, string> = { MANAGER: "Manager", AGENT: "Estate Agent", STAFF: "Staff" };
+const otherTitles: Record<GivenRole, string> = { MANAGER: "Manager", AGENT: "Independent Agent", STAFF: "Staff" };
 
 /**
  * The title of each role in this organisation. The API's own labels (on the

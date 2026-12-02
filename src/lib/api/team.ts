@@ -16,7 +16,7 @@ export type TeamMember = {
   user_id: string;
   name: string;
   role: TeamRole;
-  /** "Agency Principal", "Estate Agent"… */
+  /** "Agency Principal", "Independent Agent"… */
   role_label: string;
   job_title: string | null;
   status: "ACTIVE" | "SUSPENDED";

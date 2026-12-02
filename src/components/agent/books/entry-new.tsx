@@ -94,7 +94,7 @@ function NewEntry({ organisation, currencies }: { organisation: DashboardOrganis
           </ButtonLink>
         }
       >
-        Ask the Agency Principal, a Manager or an Estate Agent of your team to record it.
+        Ask the Agency Principal, a Manager or an Independent Agent of your team to record it.
       </EmptyState>
     );
   }

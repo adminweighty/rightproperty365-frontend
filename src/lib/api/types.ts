@@ -69,7 +69,7 @@ export type AdvertiserDisplay = {
   name: string;
   /** The agent's name beside an agency. */
   secondary_name?: string | null;
-  /** A title: "Real Estate Agency", "Host", "Landlord", "Property Seller (Vendor)", "Estate Agent". */
+  /** A title: "Real Estate Agency", "Host", "Landlord", "Property Seller (Vendor)", "Independent Agent". */
   role_label: string;
   logo: Logo | null;
   /** Show the Verified badge only when this is true. */
