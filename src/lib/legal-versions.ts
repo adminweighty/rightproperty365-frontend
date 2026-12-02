@@ -71,7 +71,7 @@ export const canRetireVersion = (status: string) => status === "PUBLISHED";
  * its own countries only, never GLOBAL. The API enforces the same rule.
  */
 export function legalMarketScope(roles: readonly { role: string; market_code: string | null }[]): string[] | null {
-  if (roles.some(({ role }) => role === "SUPER_ADMIN" || role === "CONTENT_ADMIN")) return null;
+  if (roles.some(({ role }) => role === "SUPER_ADMIN" || role === "PLATFORM_ADMIN" || role === "CONTENT_ADMIN")) return null;
   const codes = roles
     .filter(({ role, market_code }) => role === "MARKET_ADMIN" && market_code && market_code !== "GLOBAL")
     .map(({ market_code }) => (market_code as string).toUpperCase());

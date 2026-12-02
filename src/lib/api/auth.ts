@@ -188,9 +188,13 @@ export const canUseInbox = (user: User | null) =>
   isProfessional(user) ||
   Boolean(user?.account_roles?.some(({ role }) => OWNER_ROLES.includes(role)));
 
-/** True when an administrator holds one of these platform roles. The API decides what each may do. */
+/**
+ * True when an administrator holds one of these platform roles. A platform
+ * administrator may do everything a super administrator may (API 0.66.0), so
+ * holds every role asked for wherever SUPER_ADMIN does. The API decides what each may do.
+ */
 export const hasPlatformRole = (user: User | null, roles: readonly PlatformRole[]) =>
-  Boolean(user?.platform_roles.some(({ role }) => roles.includes(role)));
+  Boolean(user?.platform_roles.some(({ role }) => roles.includes(role) || (role === "PLATFORM_ADMIN" && roles.includes("SUPER_ADMIN"))));
 
 /** Who keeps the lease template library (API 0.24.0). */
 export const LEASE_TEMPLATE_ROLES: readonly PlatformRole[] = ["SUPER_ADMIN", "CONTENT_ADMIN"];
