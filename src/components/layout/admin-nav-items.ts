@@ -4,6 +4,7 @@ import {
   canUseInbox,
   isProfessional,
   AUDIT_ROLES,
+  BROADCAST_ROLES,
   DEVELOPMENT_REVIEW_ROLES,
   EMAIL_DELIVERY_ROLES,
   FILE_SCAN_ROLES,
@@ -51,6 +52,7 @@ const GROUPS: AdminNavGroup[] = [
     label: "Accounts",
     items: [
       { href: "/admin/users", label: "Accounts", roles: USER_READ_ROLES },
+      { href: "/admin/notifications", label: "App notifications", roles: BROADCAST_ROLES },
       { href: "/admin/leases", label: "All leases", roles: SIGNING_OVERSIGHT_ROLES },
       { href: "/admin/agreements", label: "All agreements", roles: SIGNING_OVERSIGHT_ROLES },
     ],

@@ -209,6 +209,8 @@ export const USER_MANAGE_ROLES: readonly PlatformRole[] = ["SUPER_ADMIN", "PLATF
 export const AUDIT_ROLES: readonly PlatformRole[] = ["SUPER_ADMIN", "PLATFORM_ADMIN"];
 /** Read the malware scanning of uploads (API 0.41.0, `GET /v1/admin/file-scans`). */
 export const FILE_SCAN_ROLES: readonly PlatformRole[] = ["SUPER_ADMIN", "PLATFORM_ADMIN"];
+/** Who may send a notification to everybody on the mobile app (API 0.65.0). */
+export const BROADCAST_ROLES: readonly PlatformRole[] = ["SUPER_ADMIN", "PLATFORM_ADMIN"];
 /** Email delivery figures and suppressions (API 0.59.0). */
 export const EMAIL_DELIVERY_ROLES: readonly PlatformRole[] = ["SUPER_ADMIN", "PLATFORM_ADMIN", "SUPPORT"];
 /** Read plans and subscriptions. */
