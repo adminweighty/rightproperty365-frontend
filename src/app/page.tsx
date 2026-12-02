@@ -206,7 +206,7 @@ function Hero({
         </div>
       )}
       {/* A dark tint over the whole photograph, not a box: white words stay readable whatever the photo shows. */}
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-b from-black/55 via-black/50 to-black/60" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[rgb(0_0_0/0.5)]" />
       <Container className="flex justify-center pb-8 pt-32 sm:pt-40 md:items-center md:py-12 lg:min-h-[30rem]">
         {/* Fully transparent: no box. The words are white on the tinted photo, with a dark shadow for the brightest photos. The fields inside stay solid. */}
         <div className="enter-rise w-full max-w-4xl p-5 text-center text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.7),0_0_14px_rgb(0_0_0/0.45)] sm:px-8 sm:py-6">
