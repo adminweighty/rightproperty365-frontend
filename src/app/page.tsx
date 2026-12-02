@@ -340,13 +340,13 @@ async function HomeContent() {
       </Hero>
 
       {/* Trust strip: three counts from the API. */}
-      <section aria-label="RightProperty365 in numbers" className="border-b border-line">
+      <section aria-label="RightProperty365 in numbers" className="bg-brand text-on-brand">
         <Container>
-          <Stagger as="dl" className="grid grid-cols-3 divide-x divide-line py-6 text-center md:py-8">
+          <Stagger as="dl" className="grid grid-cols-3 divide-x divide-on-brand/25 py-6 text-center md:py-8">
             {stats.map((stat) => (
               <div key={stat.label} className="flex flex-col-reverse px-2">
-                <dt className="mt-1 text-sm text-muted">{stat.label}</dt>
-                <dd className="text-2xl font-bold tabular-nums text-ink md:text-4xl">
+                <dt className="mt-1 text-sm text-on-brand/85">{stat.label}</dt>
+                <dd className="text-2xl font-bold tabular-nums text-on-brand md:text-4xl">
                   <CountUp value={stat.value} />
                 </dd>
               </div>
@@ -401,7 +401,7 @@ async function HomeContent() {
       )}
 
       {featured.length > 0 && (
-        <section className="mt-14 border-y border-line bg-soft md:mt-20">
+        <section className="mt-14 border-y border-line bg-primary-soft md:mt-20">
           <Container className="py-10 md:py-14">
             <SectionHeading
               title="Featured homes"
@@ -494,7 +494,7 @@ async function HomeContent() {
         </Container>
       )}
 
-      <section className="mt-14 border-y border-line bg-soft md:mt-20">
+      <section className="mt-14 border-y border-line bg-accent-soft md:mt-20">
         <Container className="py-10 md:py-14">
           <SectionHeading title="Browse by category" />
           <Stagger as="ul" className="mt-8 grid gap-4 md:grid-cols-2">
@@ -569,9 +569,10 @@ async function HomeContent() {
         </Stagger>
       </Container>
 
-      <section className="mt-14 border-y border-line bg-tint md:mt-20">
+      <section className="mt-14 bg-brand text-on-brand md:mt-20">
         <Container className="py-10 md:py-14">
           <SectionHeading
+            inverse
             title="How it works"
             note="Three steps, and you always know where your enquiry stands."
             href="/faq"
@@ -579,7 +580,7 @@ async function HomeContent() {
           />
           <Stagger as="ol" stagger={0.1} className="mt-8 grid gap-6 md:grid-cols-3">
             {steps.map((step, index) => (
-              <li key={step.title} className="rounded-lg border border-line bg-surface p-6 shadow-xs">
+              <li key={step.title} className="rounded-lg border border-line bg-surface p-6 text-ink shadow-xs">
                 <span
                   aria-hidden="true"
                   className="flex size-11 items-center justify-center rounded-full border-2 border-line-accent text-lg font-bold text-primary-ink"
@@ -595,10 +596,10 @@ async function HomeContent() {
           <Stagger as="ul" className="mt-12 grid gap-8 md:grid-cols-3">
             {promises.map(({ icon: Icon, title, body }) => (
               <li key={title} className="flex gap-4">
-                <Icon className="mt-1 size-6 shrink-0 text-primary-ink" aria-hidden="true" />
+                <Icon className="mt-1 size-6 shrink-0 text-brand-accent" aria-hidden="true" />
                 <div>
-                  <h3 className="text-lg">{title}</h3>
-                  <p className="mt-1 leading-relaxed text-muted">{body}</p>
+                  <h3 className="text-lg text-on-brand">{title}</h3>
+                  <p className="mt-1 leading-relaxed text-on-brand/85">{body}</p>
                 </div>
               </li>
             ))}
@@ -622,7 +623,7 @@ async function HomeContent() {
             <div className="mt-5">
               <RoleGroups groups={roleGroups} />
             </div>
-            <Reveal className="mt-6 flex flex-col items-start gap-5 rounded-xl border border-line bg-soft p-6 md:flex-row md:items-center md:justify-between md:p-8">
+            <Reveal className="mt-6 flex flex-col items-start gap-5 rounded-xl border border-line bg-primary-soft p-6 md:flex-row md:items-center md:justify-between md:p-8">
               <div>
                 <h3 className="text-xl">Work in property?</h3>
                 <p className="mt-1 max-w-2xl leading-relaxed text-muted">

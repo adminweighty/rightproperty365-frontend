@@ -12,6 +12,8 @@ type Props = {
   /** Where "View all" goes. Give `linkLabel` with it. */
   href?: string;
   linkLabel?: string;
+  /** On a section filled with the logo's indigo: white words. */
+  inverse?: boolean;
   className?: string;
 };
 
@@ -20,20 +22,20 @@ type Props = {
  * optional sentence, and an optional "View all" link at the right. It rises
  * in when it is scrolled to, and its rule is drawn from left to right.
  */
-export function SectionHeading({ id, title, note, href, linkLabel, className }: Props) {
+export function SectionHeading({ id, title, note, href, linkLabel, inverse, className }: Props) {
   return (
     <Reveal className={cn("flex items-end justify-between gap-4", className)}>
       <div className="min-w-0">
         <span aria-hidden="true" data-draw className="rule-brand block w-12" />
-        <h2 id={id} className="mt-4 text-2xl md:text-3xl">
+        <h2 id={id} className={cn("mt-4 text-2xl md:text-3xl", inverse && "text-on-brand")}>
           {title}
         </h2>
-        {note && <p className="mt-2 max-w-xl text-muted">{note}</p>}
+        {note && <p className={cn("mt-2 max-w-xl", inverse ? "text-on-brand/85" : "text-muted")}>{note}</p>}
       </div>
       {href && linkLabel && (
         <Link
           href={href}
-          className="group inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold text-primary-ink"
+          className={cn("group inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm font-semibold", inverse ? "text-on-brand" : "text-primary-ink")}
         >
           <span className="link-sweep pb-0.5">{linkLabel}</span>
           <ArrowRight
