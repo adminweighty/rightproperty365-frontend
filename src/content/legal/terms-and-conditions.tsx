@@ -42,7 +42,7 @@ export const termsAndConditions: LegalContent = {
             </li>
             <li>
               <strong>Professional:</strong> a user with a role that lists property or offers services, such as an
-              Estate Agent, a Solicitor, a Landlord, a Host or a Property Service Provider.
+              Independent Agent, a Solicitor, a Landlord, a Host or a Property Service Provider.
             </li>
             <li>
               <strong>Content:</strong> anything a user puts on the Platform, including Listings, profiles, photos,
@@ -118,7 +118,7 @@ export const termsAndConditions: LegalContent = {
             Prospective Tenant) are active straight away.
           </p>
           <p>
-            Every other role is a professional role: Estate Agent, Sales Agent, Lettings Agent, Property Manager,
+            Every other role is a professional role: Independent Agent, Sales Agent, Lettings Agent, Property Manager,
             Solicitor, Agency Principal, Agency Administrator, Agency Staff, Landlord, Property Seller (Vendor), Host,
             Property Developer and Property Service Provider. A professional role is not active until you complete
             onboarding and a Platform Administrator approves your application. Onboarding asks for details and
