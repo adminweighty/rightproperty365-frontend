@@ -11,6 +11,7 @@ import { Container } from "@/components/ui/container";
 import { ErrorState } from "@/components/ui/error-state";
 import { getDirectoryKinds, getDirectoryList } from "@/lib/api/server/directory";
 import { load } from "@/lib/api/server/load";
+import { withTradesmenCount } from "@/lib/api/server/tradesmen";
 import { absoluteUrl, breadcrumbJsonLd } from "@/lib/seo";
 import { ApiBoundary } from "@/components/api-boundary";
 
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
 /** The directories with their profile counts, then every sponsored profile. */
 async function Directories() {
   const loaded = await load(async () => {
-    const kinds = await getDirectoryKinds();
+    const kinds = await withTradesmenCount(await getDirectoryKinds());
     const lists = await Promise.all(kinds.map((kind) => getDirectoryList(kind.code)));
     return {
       kinds,

@@ -36,10 +36,11 @@ import { Container, containerClass } from "@/components/ui/container";
 import { ErrorState } from "@/components/ui/error-state";
 import { getDirectoryKinds, getDirectoryList } from "@/lib/api/server/directory";
 import { getTrustSummary, listListings } from "@/lib/api/server/listings";
+import { withTradesmenCount } from "@/lib/api/server/tradesmen";
 import { load } from "@/lib/api/server/load";
 import { getCatalogue } from "@/lib/api/server/reference";
 import { SHORT_STAY, toLabels, type FacetCount, type Listing } from "@/lib/api/types";
-import { RENTALS_LABEL, RENTALS_PATH, TRADESMEN_PATH, VENUES_PATH } from "@/lib/tradesmen";
+import { RENTALS_LABEL, RENTALS_PATH, TRADESMEN_PATH, VENUES_PATH, directoryKindPath } from "@/lib/tradesmen";
 import { formatMoney, pricePeriodLabel } from "@/lib/format";
 import { cityArtwork, coverPhoto } from "@/lib/photos";
 import { shortPlace } from "@/lib/places";
@@ -183,6 +184,7 @@ async function readHome() {
     dealRows: dealRows.map(({ page, ...row }) => ({ ...row, listings: page?.items ?? [] })),
     otherRow: { title: sentenceList(otherCategories.map(({ label }) => label)), listings: others },
     kinds,
+    directories: await withTradesmenCount(kinds),
     advertisers,
     trust,
   };
@@ -282,7 +284,7 @@ async function HomeContent() {
     );
   }
 
-  const { catalogue, newest, featured, dealRows, otherRow, kinds, advertisers, trust } = loaded.data;
+  const { catalogue, newest, featured, dealRows, otherRow, kinds, directories, advertisers, trust } = loaded.data;
   const verifiedAdvertisers = trust ? trust.verified_advertisers.organisations + trust.verified_advertisers.direct_owners : 0;
   const { sets } = catalogue;
   const { facets } = newest;
@@ -290,7 +292,11 @@ async function HomeContent() {
   const searchOptions = buildSearchOptions(sets, facets, {}, catalogue.countries);
   // The countries that have listings, in the API's order (most listings first).
   const countries = catalogue.countries.filter((country) => (country.listing_count ?? 0) > 0);
-  const roleGroups = groupRoles(sets.account_roles);
+  // "For professionals" is about the people who work in property: the group of
+  // seeker roles (the only one that needs no verification) is left out of it.
+  const roleGroups = groupRoles(sets.account_roles).filter((group) =>
+    group.roles.some((role) => role.requiresVerification),
+  );
   const periods = toLabels(sets.price_periods);
   const cities = byCount(facets.city);
   const suburbs = byCount(facets.suburb);
@@ -633,21 +639,54 @@ async function HomeContent() {
       </section>
 
       {/*
-        The role groups come from the same reference data as the search form,
-        so they are here whenever the page is. A market with no roles to choose
-        (an empty set) has nothing to show, so the section is left out.
+        "For professionals": first the Professionals directory, every kind with
+        its count, then the roles a professional, business or owner can register
+        as. The seeker roles are not here: this section is not about them. Both
+        halves come from the API, and each is left out when it has nothing.
       */}
-      {roleGroups.length > 0 && (
+      {(directories.length > 0 || roleGroups.length > 0) && (
         <Container className="pt-10 md:pt-14">
-          <section id="for-professionals" aria-labelledby="roles-heading">
-            <SectionHeading
-              id="roles-heading"
-              title="Who RightProperty365 is for"
-              note="Choose how you work with property when you create an account. Roles for professionals, businesses and owners are active once we have verified them."
-            />
-            <div className="mt-5">
-              <RoleGroups groups={roleGroups} />
-            </div>
+          <section id="for-professionals" aria-labelledby="professionals-heading">
+            {directories.length > 0 && (
+              <>
+                <SectionHeading
+                  id="professionals-heading"
+                  title="Professionals directory"
+                  note="The people and businesses behind property, each checked before they appear."
+                  href="/directory"
+                  linkLabel="All professionals"
+                />
+                <Stagger as="ul" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {directories.map((kind) => (
+                    <li key={kind.code}>
+                      <Link
+                        href={directoryKindPath(kind.code)}
+                        className="group frame-brand flex h-full items-start gap-4 rounded-lg border border-line bg-surface p-5 shadow-xs transition-shadow hover:shadow-md"
+                      >
+                        <CountUp value={kind.count} className="min-w-10 text-3xl font-bold text-primary-ink" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-semibold text-ink group-hover:underline">{kind.label}</span>
+                          <span className="mt-1 block text-sm leading-relaxed text-muted">{kind.description}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </Stagger>
+              </>
+            )}
+            {roleGroups.length > 0 && (
+              <>
+                <SectionHeading
+                  id={directories.length > 0 ? "roles-heading" : "professionals-heading"}
+                  title="Join as a professional"
+                  note="Choose how you work with property when you create an account. Each of these roles is active once we have verified it."
+                  className={directories.length > 0 ? "mt-10 md:mt-14" : undefined}
+                />
+                <div className="mt-5">
+                  <RoleGroups groups={roleGroups} />
+                </div>
+              </>
+            )}
             <Reveal className="mt-6 flex flex-col items-start gap-5 rounded-xl border border-line bg-primary-soft p-6 md:flex-row md:items-center md:justify-between md:p-8">
               <div>
                 <h3 className="text-xl">Work in property?</h3>
