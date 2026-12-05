@@ -116,7 +116,7 @@ export function RoleSelect({ groups, error }: Props) {
             {kindRadio(
               "seeker",
               "I am looking for a property",
-              "To buy or to rent.",
+              "To buy, to rent or for a short-let.",
             )}
             <div hidden={kind !== "seeker"} className="ml-8 border-t border-line pt-1">
               {seekers.map((group) => (

@@ -26,11 +26,17 @@ export function ProfileAvatar({ name, logo, logoOf, person, className }: AvatarP
   return <LogoMark name={name} logo={logo} logoOf={logoOf} person={person} className={className} />;
 }
 
+/** A service a profile offers in the Tradesmen directory. */
+type OfferedService = { code: string; label: string };
+/** How many services a card names before "+2 more". */
+const SERVICES_SHOWN = 4;
+
 const cardLink =
   "outline-none after:absolute after:inset-0 after:rounded-lg group-hover:underline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-focus";
 
 /** One directory entry. The whole card is a single link, like ListingCard. */
-export function ProfileCard({ profile }: { profile: DirectoryProfile }) {
+export function ProfileCard({ profile }: { profile: DirectoryProfile & { offered_services?: OfferedService[] } }) {
+  const services = profile.offered_services;
   // The published reviews' average and count (API 0.36.4), only with at least one.
   const rating = profileSummary(profile);
   return (
@@ -64,7 +70,22 @@ export function ProfileCard({ profile }: { profile: DirectoryProfile }) {
       </div>
 
       {rating && rating.count >= 1 && <RatingSummaryLine average={rating.average} count={rating.count} size="sm" className="mt-3" />}
-      <p className="mt-4 text-sm leading-relaxed text-muted">{profile.tagline}</p>
+      <p className="mt-4 text-sm leading-relaxed text-muted">{profile.tagline || (services ? profile.description : "")}</p>
+      {/* The Tradesmen directory (API 0.68.0): what this profile offers, whatever kind of profile it is. */}
+      {services && services.length > 0 && (
+        <ul aria-label="Services offered" className="mt-3 flex flex-wrap gap-1.5">
+          {services.slice(0, SERVICES_SHOWN).map((service) => (
+            <li key={service.code}>
+              <Badge>{service.label}</Badge>
+            </li>
+          ))}
+          {services.length > SERVICES_SHOWN && (
+            <li>
+              <Badge>+{services.length - SERVICES_SHOWN} more</Badge>
+            </li>
+          )}
+        </ul>
+      )}
 
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
         {profilePlace(profile) && (
@@ -90,7 +111,7 @@ export function ProfileCard({ profile }: { profile: DirectoryProfile }) {
   );
 }
 
-export function ProfileGrid({ profiles }: { profiles: DirectoryProfile[] }) {
+export function ProfileGrid({ profiles }: { profiles: (DirectoryProfile & { offered_services?: OfferedService[] })[] }) {
   return (
     <Stagger as="ul" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {profiles.map((profile) => (

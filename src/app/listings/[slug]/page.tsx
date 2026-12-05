@@ -1,3 +1,4 @@
+import { RENTALS_LABEL, VENUES_PATH, rentalKindLabel } from "@/lib/tradesmen";
 import { Check, ChevronRight, MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -232,10 +233,11 @@ async function ListingContent({ params }: Pick<Props, "params">) {
           <ChevronRight className="size-4" aria-hidden="true" />
           <li>
             <Link
-              href={listingsPath({ deal: listing.deal.code })}
+              href={listing.rental_kind === "venue" ? VENUES_PATH : listingsPath({ deal: listing.deal.code })}
               className="hover:text-ink hover:underline"
             >
-              {listing.deal.label}
+              {/* A rental sits in its own section (API 0.68.0): Venues, or Rentals & Short-Lets. */}
+              {listing.rental_kind === "venue" ? "Venues" : listing.rental_kind ? RENTALS_LABEL : listing.deal.label}
             </Link>
           </li>
           <ChevronRight className="size-4" aria-hidden="true" />
@@ -270,7 +272,7 @@ async function ListingContent({ params }: Pick<Props, "params">) {
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_24rem]">
         <div>
           <div className="flex flex-wrap gap-2">
-            <Badge tone="primary">{listing.deal.label}</Badge>
+            <Badge tone="primary">{rentalKindLabel(listing.rental_kind) ?? listing.deal.label}</Badge>
             <Badge>{listing.category.label}</Badge>
             <Badge>{listing.property_type.label}</Badge>
             {listing.placement && <Badge tone="accent">{listing.placement.label}</Badge>}

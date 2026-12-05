@@ -1,3 +1,4 @@
+import { VENUES_PATH, directoryKindPath } from "@/lib/tradesmen";
 import type { MetadataRoute } from "next";
 import { getCuratedListingPages } from "@/lib/api/server/curated";
 import { getDirectoryKinds } from "@/lib/api/server/directory";
@@ -53,7 +54,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/listings"), lastModified: newest },
     ...curated.map((page) => ({ url: absoluteUrl(page.path) })),
     { url: absoluteUrl("/directory") },
-    ...kinds.map((kind) => ({ url: absoluteUrl(`/directory/${kind.code}`) })),
+    // The service providers' list is the Tradesmen page (API 0.68.0); Venues is a page of its own.
+    ...kinds.map((kind) => ({ url: absoluteUrl(directoryKindPath(kind.code)) })),
+    { url: absoluteUrl(VENUES_PATH), lastModified: newest },
     ...entries.profiles.map((profile) => ({
       url: absoluteUrl(profilePath(profile)),
       lastModified: profile.updated_at,

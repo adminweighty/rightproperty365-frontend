@@ -121,7 +121,7 @@ function List() {
           ) : filter.status ? (
             <EmptyState title="No applications with this status" action={<ButtonLink href={PATH} variant="secondary">Show all your applications</ButtonLink>} />
           ) : (
-            <EmptyState title="You have not applied for a property yet" action={<ButtonLink href="/listings?deal=rent" variant="secondary">Find a property to rent</ButtonLink>}>
+            <EmptyState title="You have not applied for a property yet" action={<ButtonLink href="/listings?deal=rent" variant="secondary">Browse Rentals &amp; Short-Lets</ButtonLink>}>
               Listings that take applications have an &ldquo;Apply for this property&rdquo; button. Your applications appear here.
             </EmptyState>
           ))}

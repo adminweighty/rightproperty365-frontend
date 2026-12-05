@@ -1,3 +1,4 @@
+import { directoryKindPath } from "@/lib/tradesmen";
 import { countryInSentence } from "@/lib/countries";
 import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
@@ -285,7 +286,7 @@ async function DirectoryList({ params, searchParams }: Pick<Props, "params" | "s
             .map((other) => (
               <li key={other.code}>
                 <Link
-                  href={`/directory/${other.code}`}
+                  href={directoryKindPath(other.code)}
                   className="flex min-h-11 items-center rounded-full border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary-ink"
                 >
                   {other.label}

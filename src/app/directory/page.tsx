@@ -1,3 +1,4 @@
+import { directoryKindPath } from "@/lib/tradesmen";
 import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -16,7 +17,7 @@ import { ApiBoundary } from "@/components/api-boundary";
 // "Professionals" is the name people see for what the code and the addresses call the directory.
 const title = "Find a property professional";
 const description =
-  "Find Real Estate Agencies, Independent Agents, Property Managers, Property Developers, Solicitors, Hosts and Property Services, each checked before they appear.";
+  "Find Real Estate Agencies, Independent Agents, Property Managers, Property Developers, Solicitors, Hosts and Tradesmen, each checked before they appear.";
 
 export const metadata: Metadata = {
   title,
@@ -47,7 +48,7 @@ async function Directories() {
         {kinds.map((kind) => (
           <li key={kind.code}>
             <Link
-              href={`/directory/${kind.code}`}
+              href={directoryKindPath(kind.code)}
               className="group frame-brand flex h-full flex-col rounded-lg border border-line bg-surface p-6 shadow-xs transition-shadow hover:shadow-md"
             >
               <CountUp value={kind.count} className="text-4xl font-bold text-primary-ink" />

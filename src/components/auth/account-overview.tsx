@@ -1,5 +1,6 @@
 "use client";
 
+import { mayListServices } from "@/lib/tradesmen";
 import { BadgeCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -260,6 +261,12 @@ function Details({ user, roleLabels, organisationKindLabels }: Props & { user: U
         <ButtonLink href="/account/time-zone" variant="secondary">
           Time zone
         </ButtonLink>
+        {/* Every role except the seeker roles (API 0.68.0); the API decides on the page. */}
+        {mayListServices(user.account_roles.map(({ role }) => role)) && (
+          <ButtonLink href="/account/tradesman-listing" variant="secondary">
+            List my services in the Tradesmen directory
+          </ButtonLink>
+        )}
         <ButtonLink href="/dashboard" variant="secondary">
           Dashboard
         </ButtonLink>

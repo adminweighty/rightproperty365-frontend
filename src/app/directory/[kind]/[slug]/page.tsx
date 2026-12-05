@@ -1,3 +1,4 @@
+import { directoryKindPath, tradesmenPath } from "@/lib/tradesmen";
 import { BadgeCheck, Check, ChevronRight, MapPin, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -139,7 +140,7 @@ async function ProfileContent({ params }: Pick<Props, "params">) {
           </li>
           <ChevronRight className="size-4" aria-hidden="true" />
           <li>
-            <Link href={`/directory/${kind.code}`} className="hover:text-ink hover:underline">
+            <Link href={directoryKindPath(kind.code)} className="hover:text-ink hover:underline">
               {kind.label}
             </Link>
           </li>
@@ -234,6 +235,27 @@ async function ProfileContent({ params }: Pick<Props, "params">) {
                 </li>
               ))}
             </Stagger>
+          )}
+
+          {/* The Tradesmen directory (API 0.68.0): the services this profile chose to be found under. */}
+          {profile.tradesman && profile.tradesman.services.length > 0 && (
+            <section aria-labelledby="tradesman-heading" className="mt-10">
+              <h2 id="tradesman-heading" className="text-2xl">
+                Listed in the Tradesmen directory
+              </h2>
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {profile.tradesman.services.map((service) => (
+                  <li key={service.code}>
+                    <Link
+                      href={tradesmenPath({ category: service.category.code, service: service.code })}
+                      className="flex min-h-11 items-center rounded-full border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary-ink"
+                    >
+                      {service.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
           {profile.areas.length > 0 && (

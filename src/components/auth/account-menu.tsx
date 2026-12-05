@@ -1,5 +1,6 @@
 "use client";
 
+import { mayListServices } from "@/lib/tradesmen";
 import { ChevronDown, CircleUserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -173,6 +174,14 @@ export function AccountMenu({ professionals }: { professionals?: NavItem }) {
                     Time zone
                   </Link>
                 </li>
+                {/* Every role except the seeker roles (API 0.68.0); the API decides on the page. */}
+                {mayListServices(user.account_roles.map(({ role }) => role)) && (
+                  <li>
+                    <Link href="/account/tradesman-listing" className={itemClass} onClick={() => setOpen(false)}>
+                      List my services
+                    </Link>
+                  </li>
+                )}
                 <li>
                   <Link href="/account/requests" className={itemClass} onClick={() => setOpen(false)}>
                     Your requests

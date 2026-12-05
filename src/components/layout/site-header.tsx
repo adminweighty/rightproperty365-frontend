@@ -35,7 +35,7 @@ export function SiteHeader() {
         {/* The public menus; in a portal, its name (the portal's menus are in the side navigation). */}
         <MainNav items={navItems} />
 
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">
           {/* Signed-in only, drawn in the browser: the bar the server renders is the same for everyone. */}
           {/* Administrators only: the portal's menus, or the site as a visitor sees it. Below `lg` it is in the menu panel. */}
           <AdminViewSwitch className="max-lg:hidden" labelClassName="max-xl:sr-only" />

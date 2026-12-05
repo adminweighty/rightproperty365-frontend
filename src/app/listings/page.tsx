@@ -1,3 +1,5 @@
+import { ChipNav } from "@/components/portal/portal-ui";
+import { RENTAL_TABS, VENUES_PATH } from "@/lib/tradesmen";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ListingGrid } from "@/components/listings/listing-card";
@@ -193,6 +195,37 @@ async function Results({ searchParams }: Pick<Props, "searchParams">) {
         </p>
       )}
       </div>
+
+      {/* Rentals & Short-Lets (API 0.68.0): both kinds together, or one of them. Venues have their own page. */}
+      {search.filters.deal === "rent" && (
+        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <ChipNav
+            label="Kind of rental"
+            items={RENTAL_TABS.map((tab) => ({
+              key: tab.rental,
+              // Changing the kind keeps the place and starts the rest of the search again.
+              href: listingsPath({
+                deal: "rent",
+                rental: tab.rental === "let" ? undefined : tab.rental,
+                country: search.filters.country,
+                region: search.filters.region,
+                city: search.filters.city,
+                suburb: search.filters.suburb,
+                sort: search.filters.sort,
+                view: search.filters.view,
+              }),
+              label: tab.label,
+              current: (search.filters.rental ?? "let") === tab.rental,
+            }))}
+          />
+          <p className="text-sm text-muted">
+            Hiring a space by the hour?{" "}
+            <Link href={VENUES_PATH} className="font-medium text-primary-ink underline underline-offset-2 hover:no-underline">
+              See Venues
+            </Link>
+          </p>
+        </div>
+      )}
 
       <SearchBar
         options={options}

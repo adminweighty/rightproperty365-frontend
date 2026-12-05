@@ -41,6 +41,19 @@ Shared rules:
 - Use the right `type`, `autoComplete` and `inputMode` so phones show the right keyboard.
 - There is no plain `Select`. Every drop-down is a `SearchableSelect`.
 
+## SearchableMultiSelect (`ui/searchable-multi-select.tsx`, `lib/multi-select.ts`)
+
+Choosing several options from a long, grouped list (the services of the Tradesmen directory). It is searched the same
+way as `SearchableSelect` (`filterOptions`) and takes the same `options`.
+
+- A search box over **native checkboxes** under their group headings; what is chosen is repeated above as removable
+  chips. Typing only hides rows that do not match; it never unticks one, and a hidden ticked box is still submitted.
+- `max`: at the limit the unticked boxes are disabled and the status line says so. The status line (`role="status"`)
+  always gives the count: "3 of 20 chosen".
+- The label's `htmlFor` points at the search box; the list is a labelled `role="group"`. Enter in the search box does
+  not submit the form; Escape clears what was typed.
+- The rules (toggle, limit, what is wrong with a selection) are pure functions checked by `npm test`.
+
 ## SearchableSelect (`ui/searchable-select.tsx`, `lib/searchable-select.ts`)
 
 The drop-down: a list of options from which one is chosen, that can be searched by typing. It is used for **every** drop-down, including lists of two or three options, so that all of them look and behave the same.

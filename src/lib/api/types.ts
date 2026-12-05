@@ -119,6 +119,17 @@ export type Listing = {
   price: Money;
   /** A `price_periods` code. Null for a sale price. */
   price_period: PricePeriod | null;
+  /**
+   * The kind of rental (API 0.68.0): "long", "short" or "venue"; null for a
+   * sale. Absent from older API builds. Read it with `rentalKindLabel`.
+   */
+  rental_kind?: string | null;
+  /**
+   * A venue's hourly hire (API 0.33.0): null unless the property type is
+   * hired by the hour and the lister saved the settings. Show the rate only
+   * when `enabled`. Absent from older API builds.
+   */
+  hourly_booking?: { enabled: boolean; rate_per_hour: string; currency: string } | null;
   /** Null where the listing names no suburb. */
   suburb: Place | null;
   city: Place;
@@ -303,6 +314,12 @@ export type ListingQuery = {
   /** 1 to 365. */
   listed_within_days?: number;
   advertiser_type?: AdvertiserType;
+  /**
+   * The kind of rental (API 0.68.0): by the month or longer, short stays,
+   * venues hired by the hour, or `let` for long and short together (every
+   * rental that is not a venue). Implies deal `rent`.
+   */
+  rental?: "long" | "short" | "venue" | "let";
   reference?: string;
   has_photos?: boolean;
   features?: string[];
@@ -376,6 +393,11 @@ export type DirectoryProfile = {
 export type DirectoryProfileDetail = DirectoryProfile & {
   agents: ProfileRef[];
   listings: Listing[];
+  /**
+   * The active services the profile offers in the Tradesmen directory (API
+   * 0.68.0). Null when it is not listed there; absent from older API builds.
+   */
+  tradesman?: { services: { code: string; label: string; category: Coded }[] } | null;
   /**
    * A developer's public projects (API 0.44.0), in the shape of
    * `GET /v1/developments` items. Absent for every other kind and from older API builds.

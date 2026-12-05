@@ -42,7 +42,9 @@ export const BROADCAST_LINKS: { value: string; label: string }[] = [
   { value: "/", label: "The home page" },
   { value: "/listings", label: "All listings" },
   { value: "/listings?deal=sale", label: "Property for sale" },
-  { value: "/listings?deal=rent", label: "Property to rent" },
+  { value: "/listings?deal=rent", label: "Rentals & Short-Lets" },
+  { value: "/venues", label: "Venues" },
+  { value: "/tradesmen", label: "The Tradesmen directory" },
   { value: "/directory", label: "The professionals directory" },
   { value: "/pricing", label: "Pricing" },
 ];

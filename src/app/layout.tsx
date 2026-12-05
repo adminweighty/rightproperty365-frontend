@@ -22,11 +22,11 @@ const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"], dis
 export const metadata: Metadata = {
   metadataBase: new URL(env.siteUrl),
   title: {
-    default: "RightProperty365 | Property for sale and to rent",
+    default: "RightProperty365 | Property for sale, rentals and short-lets",
     template: "%s | RightProperty365",
   },
   description:
-    "Search property for sale and to rent from verified agents and owners. Send an enquiry and track it until the agent replies.",
+    "Search property for sale, rentals and short-lets from verified agents and owners. Send an enquiry and track it until the agent replies.",
   manifest: "/site.webmanifest",
   applicationName: "RightProperty365",
   // Public pages are indexable by default. Private pages set

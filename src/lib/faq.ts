@@ -54,7 +54,7 @@ export const faqCategories: FaqCategory[] = [
         question: "What is RightProperty365?",
         answer: [
           p(
-            "RightProperty365 is a property marketplace. You can search homes, commercial property and land for sale or to rent, find places for a short stay, and find property professionals and businesses such as Independent Agents, Solicitors and Property Managers.",
+            "RightProperty365 is a property marketplace. You can search homes, commercial property and land for sale, long-term rentals and short-lets, hire a venue by the hour, and find property professionals and businesses such as Independent Agents, Solicitors and Property Managers.",
           ),
           p(
             "We bring people together. We are not a party to any sale, lease or booking, and we are not an estate agent or a law firm.",
@@ -116,7 +116,7 @@ export const faqCategories: FaqCategory[] = [
         question: "How do I search?",
         answer: [
           p(
-            "Start on the home page: choose “For sale” or “To rent”, pick a location, and press Search. Every drop-down can be searched by typing, so you can type part of a place name to find it.",
+            "Start on the home page: choose “For sale” or “Rentals & Short-Lets”, pick a location, and press Search. Every drop-down can be searched by typing, so you can type part of a place name to find it.",
           ),
           p(
             "On the ",

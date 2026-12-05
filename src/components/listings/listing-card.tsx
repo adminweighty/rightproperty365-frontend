@@ -8,6 +8,7 @@ import type { Placement } from "@/lib/analytics/core";
 import type { Listing } from "@/lib/api/types";
 import { formatArea, formatMoney, pricePeriodLabel } from "@/lib/format";
 import { shortPlace } from "@/lib/places";
+import { rentalKindLabel } from "@/lib/tradesmen";
 
 /** code -> label of the API's `price_periods` set: "per month", "per night". */
 export type PeriodLabels = Record<string, string>;
@@ -22,6 +23,18 @@ type PriceProps = { listing: Listing; periods?: PeriodLabels; className?: string
 
 /** The price in the listing's own currency, and what it is charged per when it is a rental. */
 export function ListingPrice({ listing, periods, className }: PriceProps) {
+  // A venue is hired by the hour (API 0.68.0): its card leads with the hourly rate, not a monthly rent.
+  const hourly = listing.rental_kind === "venue" && listing.hourly_booking?.enabled ? listing.hourly_booking : null;
+  if (hourly) {
+    return (
+      <p className={className}>
+        <span className="font-display font-bold tabular-nums text-ink">
+          {formatMoney({ amount: hourly.rate_per_hour, currency: hourly.currency })}
+        </span>
+        <span className="ml-1 text-sm text-muted">per hour</span>
+      </p>
+    );
+  }
   return (
     <p className={className}>
       <span className="font-display font-bold tabular-nums text-ink">
@@ -157,7 +170,8 @@ export function ListingCard({ listing, isNew, periods, stay, photoLoading, impre
           className="aspect-[3/2]"
         />
         <div className="absolute left-3 right-16 top-3 flex flex-wrap gap-1.5">
-          <span className={`${tag} bg-primary text-on-primary`}>{listing.deal.label}</span>
+          {/* A rental says which kind it is (API 0.68.0): "Long-term rental", "Short-let" or "Venue". A sale keeps its deal. */}
+          <span className={`${tag} bg-primary text-on-primary`}>{rentalKindLabel(listing.rental_kind) ?? listing.deal.label}</span>
           {isNew && <span className={`${tag} bg-surface text-ink`}>New</span>}
           {listing.featured && <span className={`${tag} sheen bg-brand-accent text-brand-deep`}>{listing.placement?.label ?? "Featured"}</span>}
           {listing.has_video && (

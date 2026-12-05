@@ -73,6 +73,9 @@ const GROUPS: AdminNavGroup[] = [
     items: [
       { href: "/admin/markets", label: "Countries", roles: MARKET_ROLES },
       { href: "/admin/reference", label: "Reference data", roles: REFERENCE_ROLES },
+      // The two levels of the Tradesmen directory (API 0.68.0) are reference sets like any other.
+      { href: "/admin/reference?set=service_categories", label: "Tradesmen categories", roles: REFERENCE_ROLES },
+      { href: "/admin/reference?set=service_trades", label: "Tradesmen services", roles: REFERENCE_ROLES },
       { href: "/admin/legal", label: "Legal documents", roles: LEGAL_ADMIN_ROLES },
       { href: "/admin/lease-templates", label: "Lease templates", roles: LEASE_TEMPLATE_ROLES },
     ],
@@ -138,6 +141,8 @@ export function professionalNavFor(user: User): AdminNavGroup[] {
     ...(canManageTeam(user) ? [{ href: "/agent/team", label: "Your team" }] : []),
     { href: "/account/subscription", label: "Subscription" },
     { href: "/account/invoices", label: "Invoices" },
+    // "List My Services in the Tradesmen Directory" (API 0.68.0): every role with a portal may.
+    { href: "/account/tradesman-listing", label: "List my services" },
   ];
   return [
     { label: "Leads", items: leads },

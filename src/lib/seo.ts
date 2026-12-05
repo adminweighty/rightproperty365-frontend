@@ -1,6 +1,7 @@
 import { countryInSentence } from "@/lib/countries";
 import { faqAnswerText, type FaqCategory } from "@/lib/faq";
 import { SHORT_STAY } from "@/lib/api/types";
+import { RENTALS_LABEL, directoryKindPath } from "@/lib/tradesmen";
 import type {
   AdvertiserType,
   DirectoryKindInfo,
@@ -59,9 +60,18 @@ export type LocationKind = (typeof locationKinds)[number];
 
 export { SHORT_STAY };
 
+/** The stored code of the deal "to rent". The section people see is "Rentals & Short-Lets". */
+const RENT = "rent";
+
 /** The filters a visitor can set, in the order they appear in a URL. */
 export type ListingFilters = {
   deal?: string;
+  /**
+   * Long-term rentals or short-lets only (API 0.68.0). Without it, a search
+   * of rentals shows both; venues hired by the hour are never among them
+   * (they have their own page, /venues).
+   */
+  rental?: "long" | "short";
   category?: string;
   property_type?: string;
   /** Short stays: the first night and the day of leaving (`YYYY-MM-DD`). Both or neither. */
@@ -105,6 +115,7 @@ export type ListingFilters = {
 
 export const filterParams = [
   "deal",
+  "rental",
   "category",
   "property_type",
   "check_in",
@@ -188,7 +199,7 @@ export const isStaySearch = (filters: Pick<ListingFilters, "check_in" | "check_o
 export function listingsHeading(
   filters: Pick<
     ListingFilters,
-    "deal" | "category" | "property_type" | "country" | "region" | "city" | "suburb" | "check_in" | "check_out" | "guests_min"
+    "deal" | "rental" | "category" | "property_type" | "country" | "region" | "city" | "suburb" | "check_in" | "check_out" | "guests_min"
   >,
   { sets, countries = [] }: SearchContext,
 ): string {
@@ -218,6 +229,15 @@ export function listingsHeading(
     : country && countryInSentence(country.code, country.name);
   const where = place ? ` in ${place}` : "";
 
+  // Rentals (API 0.68.0): the section is "Rentals & Short-Lets"; its two
+  // kinds are "Long-term rentals" and "Short-lets". A narrower search keeps
+  // its noun: "Flats for long-term rental in Harare".
+  const plain = !type && !category;
+  if (filters.rental === "long") return plain ? `Long-term rentals${where}` : `${noun} for long-term rental${where}`;
+  if (filters.rental === "short") {
+    return plain || (!type && categoryCode === SHORT_STAY) ? `Short-lets${where}` : `${noun} for short-let${where}`;
+  }
+  if (filters.deal === RENT && plain) return `${RENTALS_LABEL}${where}`;
   if (deal) return `${noun} ${deal.toLowerCase()}${where}`;
   if (type || category || where) return `${noun}${where}`;
   const deals = joinLabels(sets.deal_types.map((item) => item.label.toLowerCase()));
@@ -324,8 +344,12 @@ export function parseListingsSearch(params: RawParams, context: SearchContext): 
     return undefined;
   };
 
+  // `rental=let` is what the page itself asks the API for (both kinds, never a
+  // venue), so a saved search may carry it: it reads as no choice of kind.
+  const rental = oneOf("rental", ["long", "short", "let"]);
   const filters: ListingFilters = {
     deal: code("deal", sets.deal_types),
+    rental: rental === "let" ? undefined : rental,
     category: code("category", sets.property_categories),
     property_type: code("property_type", sets.property_types),
     // Whether the two dates make a stay the listings can take is for the API to say.
@@ -376,6 +400,15 @@ export function parseListingsSearch(params: RawParams, context: SearchContext): 
     else invalid = true;
   }
 
+  // A kind of rental is a search of rentals: it names the deal, and it cannot go with a sale.
+  if (rental !== undefined) {
+    if (filters.deal === undefined && sets.deal_types.some((item) => item.code === RENT)) filters.deal = RENT;
+    else if (filters.deal !== RENT) {
+      filters.rental = undefined;
+      invalid = true;
+    }
+  }
+
   if (filters.min_price && filters.max_price && Number(filters.max_price) < Number(filters.min_price)) {
     filters.max_price = undefined;
     invalid = true;
@@ -406,6 +439,11 @@ export function parseListingsSearch(params: RawParams, context: SearchContext): 
   const heading = filters.q ? `${base} matching "${filters.q}"` : base;
   const { view, ...apiFilters } = filters;
   const map = view === "map";
+  // Rentals & Short-Lets never shows a venue hired by the hour: without a
+  // kind chosen, the API is asked for both kinds together ("let"). Somebody
+  // who names a venue's property type asked for venues, and gets them.
+  const hourlyType = sets.property_types.some((item) => item.code === filters.property_type && item.hourly_bookable);
+  const apiRental = filters.rental ?? (filters.deal === RENT && !hourlyType ? ("let" as const) : undefined);
 
   return {
     filters,
@@ -415,6 +453,7 @@ export function parseListingsSearch(params: RawParams, context: SearchContext): 
       // country (the API works that out); nothing is converted and nothing is
       // assumed. With neither, the API refuses a price filter.
       ...apiFilters,
+      rental: apiRental,
       // The map shows only listings with a location: those in its box, or before
       // there is a box, every one that has a pin.
       has_location: map && !filters.bbox ? true : undefined,
@@ -698,7 +737,7 @@ export function directoryCrumbs(kind: DirectoryKindInfo, profile?: DirectoryProf
   const crumbs: Crumb[] = [
     { name: "Home", path: "/" },
     { name: "Professionals", path: "/directory" },
-    { name: kind.label, path: `/directory/${kind.code}` },
+    { name: kind.label, path: directoryKindPath(kind.code) },
   ];
   if (profile) crumbs.push({ name: profile.name, path: profilePath(profile) });
   return crumbs;
@@ -782,7 +821,7 @@ export function directoryJsonLd(kind: DirectoryKindInfo, entries: DirectoryProfi
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    url: absoluteUrl(`/directory/${kind.code}`),
+    url: absoluteUrl(directoryKindPath(kind.code)),
     name: kind.label,
     isPartOf: { "@id": absoluteUrl("/#website") },
     breadcrumb: breadcrumbJsonLd(directoryCrumbs(kind)),

@@ -3,12 +3,15 @@ import {
   BadgeCheck,
   BedDouble,
   Building2,
+  CalendarClock,
   House,
+  KeyRound,
   LandPlot,
   MessageSquare,
   RefreshCw,
   ShieldCheck,
   Tag,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -35,7 +38,8 @@ import { getDirectoryKinds, getDirectoryList } from "@/lib/api/server/directory"
 import { getTrustSummary, listListings } from "@/lib/api/server/listings";
 import { load } from "@/lib/api/server/load";
 import { getCatalogue } from "@/lib/api/server/reference";
-import { toLabels, type FacetCount, type Listing } from "@/lib/api/types";
+import { SHORT_STAY, toLabels, type FacetCount, type Listing } from "@/lib/api/types";
+import { RENTALS_LABEL, RENTALS_PATH, TRADESMEN_PATH, VENUES_PATH } from "@/lib/tradesmen";
 import { formatMoney, pricePeriodLabel } from "@/lib/format";
 import { cityArtwork, coverPhoto } from "@/lib/photos";
 import { shortPlace } from "@/lib/places";
@@ -44,9 +48,9 @@ import { buildSearchOptions } from "@/lib/search-options";
 import { listingsHeading, listingsPath, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { ApiBoundary } from "@/components/api-boundary";
 
-const homeTitle = "RightProperty365 | Property for sale and to rent";
+const homeTitle = "RightProperty365 | Property for sale, rentals and short-lets";
 const homeDescription =
-  "Search property for sale and to rent from verified agents and owners. Send an enquiry and track it until the agent replies.";
+  "Search property for sale, rentals and short-lets from verified agents and owners. Send an enquiry and track it until the agent replies.";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -92,6 +96,18 @@ const promises = [
   },
 ];
 
+/**
+ * The four sections beside buying: each has its own page, and each is named
+ * here once. A venue is hired by the hour and is not a kind of rental; a host
+ * is who you stay with; a tradesman is who you call.
+ */
+const sections: { href: string; title: string; body: string; icon: LucideIcon }[] = [
+  { href: RENTALS_PATH, title: RENTALS_LABEL, body: "Homes to rent by the month, and places to stay by the night.", icon: KeyRound },
+  { href: VENUES_PATH, title: "Venues", body: "Halls, meeting rooms and event spaces you hire by the hour.", icon: CalendarClock },
+  { href: "/directory/hosts", title: "Hosts", body: "The people and businesses behind the short-lets, each verified.", icon: BedDouble },
+  { href: TRADESMEN_PATH, title: "Tradesmen", body: "Builders, plumbers, electricians, security, cleaning and more.", icon: Wrench },
+];
+
 const chipClass =
   "flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-primary hover:bg-primary-soft hover:text-primary-ink";
 
@@ -121,7 +137,10 @@ async function readHome() {
   const catalogue = await getCatalogue();
   const { sets } = catalogue;
   // The first category in the API's order leads the page; the rest share a row.
-  const [mainCategory, ...otherCategories] = sets.property_categories;
+  // Short stays are not in that row: they have their own tile below, and their
+  // own tab on Rentals & Short-Lets.
+  const [mainCategory, ...restCategories] = sets.property_categories;
+  const otherCategories = restCategories.filter(({ code }) => code !== SHORT_STAY);
 
   const [newest, featured, dealRows, otherRows, kinds, trust] = await Promise.all([
     listListings({ page_size: RAIL_SIZE }),
@@ -132,7 +151,8 @@ async function readHome() {
         return {
           title: listingsHeading(filters, { sets }),
           href: listingsPath(filters),
-          page: await listListings({ ...filters, page_size: RAIL_SIZE }),
+          // A row of rentals never shows a venue hired by the hour (API 0.68.0).
+          page: await listListings({ ...filters, rental: deal.code === "rent" ? "let" : undefined, page_size: RAIL_SIZE }),
         };
       }),
     ),
@@ -544,25 +564,30 @@ async function HomeContent() {
           </>
         )}
 
+        {/*
+          Four sections that are each their own page, said once. The full list
+          of professionals (agencies, agents, solicitors, ...) is the directory,
+          one link away, not repeated here.
+        */}
         <SectionHeading
-          title="Find a professional"
-          note="Estate agents, solicitors, developers, property managers, hosts and the services around a move."
+          title="More than buying and selling"
+          note="Somewhere to rent or stay, a space for an event, and the people who host and who keep a property running."
           href="/directory"
           linkLabel="All professionals"
           className={advertisers.length > 0 ? "mt-10 md:mt-14" : undefined}
         />
-        <Stagger as="ul" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {kinds.map((kind) => (
-            <li key={kind.code}>
+        <Stagger as="ul" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {sections.map(({ href, title, body, icon: Icon }) => (
+            <li key={href}>
               <Link
-                href={`/directory/${kind.code}`}
-                className="group frame-brand flex h-full items-start gap-4 rounded-lg border border-line bg-surface p-5 shadow-xs transition-shadow hover:shadow-md"
+                href={href}
+                className="group frame-brand flex h-full flex-col gap-3 rounded-lg border border-line bg-surface p-5 shadow-xs transition-shadow hover:shadow-md"
               >
-                <CountUp value={kind.count} className="min-w-10 text-3xl font-bold text-primary-ink" />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold text-ink group-hover:underline">{kind.label}</span>
-                  <span className="mt-1 block text-sm leading-relaxed text-muted">{kind.description}</span>
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-ink">
+                  <Icon className="size-6" aria-hidden="true" />
                 </span>
+                <span className="block font-semibold text-ink group-hover:underline">{title}</span>
+                <span className="block text-sm leading-relaxed text-muted">{body}</span>
               </Link>
             </li>
           ))}

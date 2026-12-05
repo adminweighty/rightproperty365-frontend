@@ -80,6 +80,26 @@ const nextConfig = async (phase: string): Promise<NextConfig> => ({
       },
     },
   },
+  async redirects() {
+    return [
+      // The service providers' directory became the Tradesmen page (API 0.68.0).
+      // A link that named a trade keeps it: a trade is now a service.
+      {
+        source: "/directory/service-providers",
+        has: [{ type: "query", key: "trade", value: "(?<trade>[a-z0-9-]+)" }],
+        destination: "/tradesmen?service=:trade",
+        permanent: true,
+      },
+      { source: "/directory/service-providers", destination: "/tradesmen", permanent: true },
+      // Venues are hired by the hour and have their own page, not a result page of the rentals.
+      {
+        source: "/listings",
+        has: [{ type: "query", key: "rental", value: "venue" }],
+        destination: "/venues",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     // A test copy of the site must not appear in search results, whatever a
     // page's own robots metadata says. Same rule as `env.testSite` in

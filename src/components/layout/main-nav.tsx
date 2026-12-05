@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { portalFor, type Portal } from "@/components/layout/admin-nav-items";
 import { useAdminView } from "@/components/layout/admin-view";
 import type { NavItem } from "@/components/layout/nav-items";
 
-const linkClass = "rounded-md px-3 py-2 text-sm font-semibold text-ink transition-colors hover:text-primary-ink";
+const linkClass = "whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-semibold text-ink transition-colors hover:text-primary-ink xl:px-3";
 
 /** The portal this person has (administrator or professional), whichever view is chosen; null for visitors and customers. */
 export function usePortal(): Portal | null {
@@ -28,9 +29,43 @@ export function usePortalNav(): Portal | null {
  * (`PortalShell`), so the bar only names the portal. The server always
  * renders the public menus; a portal's are drawn in the browser once the
  * session is known.
+ *
+ * The list is one line high and wraps: an item that does not fit goes to a
+ * second line that is cut off, so the bar never overflows and never squeezes
+ * its labels, whatever the width. Items are in order of importance, so the
+ * least important go first. The menu button has every item; once the page is
+ * interactive the cut-off items are also taken out of the tab order, and the
+ * button is hidden where everything fits (`data-nav-fits` on `<html>`).
  */
 export function MainNav({ items }: { items: NavItem[] }) {
   const portal = usePortalNav();
+  const list = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    const node = list.current;
+    if (!node) return;
+    const measure = () => {
+      const rows = [...node.children] as HTMLElement[];
+      const top = rows[0]?.offsetTop ?? 0;
+      let cut = 0;
+      for (const row of rows) {
+        const hidden = row.offsetTop > top;
+        row.inert = hidden;
+        if (hidden) cut += 1;
+      }
+      // Not shown at all (below `lg`): the menu button is the navigation.
+      const shown = node.offsetParent !== null;
+      document.documentElement.toggleAttribute("data-nav-fits", shown && cut === 0);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      document.documentElement.removeAttribute("data-nav-fits");
+    };
+  }, [portal, items]);
+
   if (portal) {
     return (
       <p data-portal-bar className="ml-2 hidden lg:block">
@@ -41,10 +76,10 @@ export function MainNav({ items }: { items: NavItem[] }) {
     );
   }
   return (
-    <nav aria-label="Main" className="ml-2 hidden lg:block">
-      <ul className="flex items-center">
+    <nav aria-label="Main" className="ml-2 hidden min-w-0 flex-1 lg:block">
+      <ul ref={list} className="flex h-16 flex-wrap content-start overflow-hidden">
         {items.map((item) => (
-          <li key={item.href}>
+          <li key={item.href} className="flex h-16 shrink-0 items-center">
             <Link href={item.href} className={linkClass}>
               <span className="link-sweep pb-1.5">{item.label}</span>
             </Link>

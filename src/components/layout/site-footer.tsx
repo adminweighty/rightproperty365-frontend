@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { AppLinks } from "@/components/layout/app-links";
 import { Logo } from "@/components/layout/logo";
-import { professionalsLink, type NavItem } from "@/components/layout/nav-items";
+import type { NavItem } from "@/components/layout/nav-items";
+import { RENTALS_LABEL, RENTALS_PATH, VENUES_PATH, directoryKindPath } from "@/lib/tradesmen";
 import { Stagger } from "@/components/motion/stagger";
 import { Container, containerClass } from "@/components/ui/container";
 import { getDirectoryKinds } from "@/lib/api/server/directory";
@@ -17,10 +18,10 @@ const columns: { title: string; links: NavItem[] }[] = [
     title: "Property",
     links: [
       { href: "/listings?deal=sale", label: "Property for sale" },
-      { href: "/listings?deal=rent", label: "Property to rent" },
+      { href: RENTALS_PATH, label: RENTALS_LABEL },
+      { href: VENUES_PATH, label: "Venues" },
       { href: "/listings?category=commercial", label: "Commercial property" },
       { href: "/listings?category=land", label: "Land and stands" },
-      { href: "/listings?category=short-stay", label: "Short stays" },
       { href: "/developments", label: "New developments" },
       { href: "/listings", label: "All listings" },
     ],
@@ -30,12 +31,12 @@ const columns: { title: string; links: NavItem[] }[] = [
     links: [
       { href: "/sign-in", label: "Sign in" },
       { href: "/register", label: "Create an account" },
-      professionalsLink,
+      { href: "/account/tradesman-listing", label: "List my services" },
     ],
   },
 ];
 
-const directoryHome: NavItem = { href: "/directory", label: "Find a professional" };
+const directoryHome: NavItem = { href: "/directory", label: "All professionals" };
 const allListings: NavItem = { href: "/listings", label: "All countries" };
 
 /** The footer names the countries with the most listings; the search offers them all. */
@@ -77,14 +78,14 @@ async function CountryLinks() {
 /**
  * Every directory the API lists (Real Estate Agencies, Independent Agents,
  * Solicitors, ...), so a new directory appears here without a change to the
- * app. If they cannot be loaded, the link to the directory hub is enough.
+ * app. The service providers' directory is the Tradesmen page. If they cannot be loaded, the link to the directory hub is enough.
  */
 async function DirectoryLinks() {
   const loaded = await load(getDirectoryKinds);
   const kinds = loaded.ok ? loaded.data : [];
   return (
     <LinkList
-      links={[...kinds.map((kind) => ({ href: `/directory/${kind.code}`, label: kind.label })), directoryHome]}
+      links={[...kinds.map((kind) => ({ href: directoryKindPath(kind.code), label: kind.label })), directoryHome]}
     />
   );
 }

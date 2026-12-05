@@ -19,8 +19,9 @@ const linkClass =
   "flex min-h-12 items-center rounded-md px-3 text-base font-semibold text-ink hover:bg-sunken hover:text-primary-ink";
 
 /**
- * The navigation below `lg`: a menu button that opens a panel under the
- * header. It is a native `<details>`, so it opens and closes without
+ * The whole navigation behind a menu button that opens a panel under the
+ * header: the only navigation below `lg`, and from `lg` the place for the
+ * items the bar has no room for. It is a native `<details>`, so it opens and closes without
  * JavaScript. With JavaScript, focus moves to the first link when it opens,
  * Escape closes it and returns focus to the button, and it closes when a link
  * is followed, on a click outside, and when focus leaves it.
@@ -64,7 +65,9 @@ export function SiteMenu({ items, secondary = [] }: Props) {
   return (
     <details
       ref={details}
-      className="group lg:hidden"
+      // A portal has its menus in the side navigation from `lg`. The public bar shows as many
+      // items as fit there, so the button stays until everything fits (`data-nav-fits`, set by `MainNav`).
+      className={portal ? "group lg:hidden" : "group lg:[html[data-nav-fits]_&]:hidden"}
       onToggle={(event) => {
         const isOpen = event.currentTarget.open;
         setOpen(isOpen);

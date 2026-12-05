@@ -34,6 +34,7 @@ export function activeFilterChips(
 
   const text: { [K in keyof ListingFilters]?: (value: NonNullable<ListingFilters[K]>) => string } = {
     deal: (value) => label(sets.deal_types, value),
+    rental: (value) => (value === "long" ? "Long-term rentals" : "Short-lets"),
     category: (value) => label(sets.property_categories, value),
     property_type: (value) => label(sets.property_types, value),
     // "17–20 Nov 2026 · 3 nights": one chip for the two dates.

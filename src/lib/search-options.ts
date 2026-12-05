@@ -1,3 +1,4 @@
+import { RENTALS_LABEL } from "@/lib/tradesmen";
 import type {
   AdvertiserType,
   Country,
@@ -172,7 +173,8 @@ export function buildSearchOptions(
     price?.currency ?? filters.currency ?? chosen?.currency_code ?? (currencies.length === 1 ? currencies[0].value : undefined);
 
   return {
-    deals: counted(sets.deal_types, facets?.deal),
+    // The section people see is "Rentals & Short-Lets"; the stored deal is still `rent` (API 0.68.0).
+    deals: counted(sets.deal_types, facets?.deal).map((deal) => (deal.value === "rent" ? { ...deal, label: RENTALS_LABEL } : deal)),
     categories: counted(sets.property_categories, facets?.category),
     propertyTypes: grouped(sets.property_types, sets.property_categories, facets?.property_type, filters.category),
     countries: offered.map(({ code, name }) => ({
