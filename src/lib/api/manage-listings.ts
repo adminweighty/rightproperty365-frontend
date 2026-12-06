@@ -1,4 +1,5 @@
 import { apiFetch, type ApiFailure, type ApiResult } from "@/lib/api/http";
+import { listingsApiBase, uploadIntentsApiBase } from "@/lib/listing-scope";
 import { scanErrorMessage } from "@/lib/file-scan";
 import type { MarketUsage } from "@/lib/api/packages";
 import type { ListingAdvertiser } from "@/lib/api/types";
@@ -163,11 +164,12 @@ export type ManagedListing = {
 
 type Envelope = { listing: ManagedListing };
 
-const path = (id: string) => `/v1/me/listings/${encodeURIComponent(id)}`;
+// The caller's own listings, or an account's when an administrator is helping it (lib/listing-scope).
+const path = (id: string) => `${listingsApiBase()}/${encodeURIComponent(id)}`;
 
 /** A DRAFT. `organisation_id` or `as_direct_owner` only when the caller lists for several. */
 export const createListing = (body: ListingContentPatch & { organisation_id?: string; as_direct_owner?: boolean }) =>
-  apiFetch<Envelope>("/v1/me/listings", { method: "POST", body });
+  apiFetch<Envelope>(listingsApiBase(), { method: "POST", body });
 
 export const getManagedListing = (id: string) => apiFetch<Envelope>(path(id), { cache: "no-store" });
 
@@ -242,20 +244,21 @@ async function uploadThroughIntent(file: File, onProgress: (fraction: number) =>
   } catch {
     return { kind: "fallback" };
   }
-  const created = await apiFetch<UploadIntentResponse>("/v1/media/upload-intents", {
+  const intents = uploadIntentsApiBase();
+  const created = await apiFetch<UploadIntentResponse>(intents, {
     method: "POST",
     body: { purpose: "LISTING_PHOTO", content_type: contentType, size_bytes: file.size, sha256 },
   });
   if (!created.ok) return fallBackAfter("create", created.failure) ? { kind: "fallback" } : { kind: "failed", failure: created.failure };
   const { intent, upload } = created.data;
-  const throughApi = `${env.apiUrl}/v1/media/upload-intents/${intent.id}/content`;
+  const throughApi = `${env.apiUrl}${intents}/${intent.id}/content`;
   let put = await putFile(upload.direct ? upload.url : `${env.apiUrl}${upload.url}`, file, upload.headers, !upload.direct, onProgress);
   if (!put.ok && upload.direct) {
     // Storage refused the browser (its CORS does not allow this site yet): send it through the API.
     put = await putFile(throughApi, file, upload.headers, true, onProgress);
   }
   if (!put.ok) return fallBackAfter("put", put.failure) ? { kind: "fallback" } : { kind: "failed", failure: put.failure };
-  const completed = await apiFetch<UploadIntentResponse>(`/v1/media/upload-intents/${intent.id}/complete`, { method: "POST", body: {} });
+  const completed = await apiFetch<UploadIntentResponse>(`${intents}/${intent.id}/complete`, { method: "POST", body: {} });
   if (!completed.ok) {
     const failure = { ...completed.failure, message: scanErrorMessage(completed.failure) ?? completed.failure.message };
     return fallBackAfter("complete", failure) ? { kind: "fallback" } : { kind: "failed", failure };

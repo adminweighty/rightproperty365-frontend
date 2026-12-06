@@ -8,6 +8,7 @@ import { HourlyBookingSection } from "@/components/agent/hourly-settings";
 import { ListingApplications } from "@/components/agent/listing-applications";
 import { ListingBranch } from "@/components/agent/listing-branch";
 import { PhotoManager } from "@/components/agent/photo-manager";
+import { useListingScope } from "@/components/agent/use-listing-scope";
 import { ListingAnalyticsCard } from "@/components/analytics/agent-analytics";
 import { UsageMeterView } from "@/components/packages/usage-meter";
 import { RequireAuth } from "@/components/auth/require-auth";
@@ -361,6 +362,8 @@ type Session = {
 
 function Editor({ listingId, lists }: Props) {
   const router = useRouter();
+  // Somebody's own listing, or an account's that an administrator is helping (API 0.69.0).
+  const scope = useListingScope();
   const [listing, setListing] = useState<ManagedListing | null>(null);
   const [failure, setFailure] = useState<ApiFailure | null>(null);
   const [values, setValuesState] = useState<Values | null>(null);
@@ -611,7 +614,7 @@ function Editor({ listingId, lists }: Props) {
     }
     setPending(null);
     if (button.action === "delete") {
-      router.push("/agent/listings");
+      router.push(scope.href());
       return;
     }
     const updated = result.data!.listing;
@@ -644,8 +647,8 @@ function Editor({ listingId, lists }: Props) {
         <div className="rounded-lg border border-dashed border-line-strong p-10 text-center">
           <h1 className="text-2xl">We could not find that listing</h1>
           <p className="mx-auto mt-2 max-w-md text-muted">It may have been deleted, or it is not one you manage.</p>
-          <ButtonLink href="/agent/listings" variant="secondary" className="mt-6">
-            Back to your listings
+          <ButtonLink href={scope.href()} variant="secondary" className="mt-6">
+            {scope.assisted ? "Back to the listings" : "Back to your listings"}
           </ButtonLink>
         </div>
       );
@@ -727,7 +730,7 @@ function Editor({ listingId, lists }: Props) {
 
   return (
     <>
-      <BackLink href="/agent/listings">Your listings</BackLink>
+      <BackLink href={scope.href()}>{scope.assisted ? "Listings of this account" : "Your listings"}</BackLink>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <Badge tone={listingStatusTone(listing.status)}>{listingStatusLabel(listing.status, listing.status_label)}</Badge>
         {pendingBadge && <Badge tone={pendingBadge.tone}>{pendingBadge.text}</Badge>}
@@ -813,7 +816,8 @@ function Editor({ listingId, lists }: Props) {
               )}
             </Card>
 
-            {listing.owner.type === "organisation" && listing.owner.organisation_id && (
+            {/* The branch, the analytics and the applications are read with the member's own session: not shown to an administrator helping the account. */}
+            {!scope.assisted && listing.owner.type === "organisation" && listing.owner.organisation_id && (
               <ListingBranch
                 organisationId={listing.owner.organisation_id}
                 listingId={listing.id}
@@ -908,7 +912,7 @@ function Editor({ listingId, lists }: Props) {
             )}
 
             {/* Views, unique views, saves and enquiries over 30 days, linking to the listing analytics page (API 0.30.0). */}
-            <ListingAnalyticsCard listingId={listing.id} title={title} />
+            {!scope.assisted && <ListingAnalyticsCard listingId={listing.id} title={title} />}
           </div>
         </aside>
 
@@ -1336,7 +1340,7 @@ function Editor({ listingId, lists }: Props) {
                     />
                   </Field>
                 </div>
-                <ButtonLink href={`/agent/listings/${listing.id}/availability`} variant="secondary" className="justify-self-start">
+                <ButtonLink href={scope.href(`/${listing.id}/availability`)} variant="secondary" className="justify-self-start">
                   Manage availability
                 </ButtonLink>
               </Section>
@@ -1414,7 +1418,7 @@ function Editor({ listingId, lists }: Props) {
             editable={listing.can_edit}
           />
 
-          <ListingApplications listing={listing} editable={listing.can_edit} />
+          {!scope.assisted && <ListingApplications listing={listing} editable={listing.can_edit} />}
 
           {listing.timeline.length > 0 && (
             <section aria-labelledby="listing-history">

@@ -1,4 +1,5 @@
 import { apiFetch, type ApiFailure, type ApiResult } from "@/lib/api/http";
+import { listingsApiBase } from "@/lib/listing-scope";
 import { env } from "@/lib/env";
 import { readScanStatus, type ScanStatus } from "@/lib/file-scan";
 import {
@@ -384,7 +385,7 @@ export const retireForm = async (orgId: string, id: string) =>
 
 // ---- Listing intake -------------------------------------------------------------------------
 
-const intake = (listingId: string) => `/v1/me/listings/${encodeURIComponent(listingId)}/applications-intake`;
+const intake = (listingId: string) => `${listingsApiBase()}/${encodeURIComponent(listingId)}/applications-intake`;
 
 export const getIntake = async (listingId: string) =>
   mapped(await apiFetch<unknown>(intake(listingId), { cache: "no-store" }), normaliseIntake);

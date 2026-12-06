@@ -1,4 +1,5 @@
 import { apiFetch, type ApiResult } from "@/lib/api/http";
+import { listingsApiBase } from "@/lib/listing-scope";
 import { normaliseBooking, normaliseBookings, type VenueBooking } from "@/lib/venue-bookings";
 import { normaliseQuote, type VenueQuote } from "@/lib/venue-quote";
 import { formFromSettings, type HourlyBody, type HourlyForm } from "@/lib/venue-settings";
@@ -64,11 +65,11 @@ function settingsOf(fallbackCurrency: string) {
 }
 
 export const getHourlySettings = (listingId: string, fallbackCurrency: string) =>
-  read(apiFetch<unknown>(`/v1/me/listings/${id(listingId)}/hourly`, { cache: "no-store" }), settingsOf(fallbackCurrency));
+  read(apiFetch<unknown>(`${listingsApiBase()}/${id(listingId)}/hourly`, { cache: "no-store" }), settingsOf(fallbackCurrency));
 
 /** A full replace. 400 `LISTING_NOT_ELIGIBLE` for a type that cannot be let by the hour. */
 export const saveHourlySettings = (listingId: string, body: HourlyBody, fallbackCurrency: string) =>
-  read(apiFetch<unknown>(`/v1/me/listings/${id(listingId)}/hourly`, { method: "PUT", body }), settingsOf(fallbackCurrency));
+  read(apiFetch<unknown>(`${listingsApiBase()}/${id(listingId)}/hourly`, { method: "PUT", body }), settingsOf(fallbackCurrency));
 
 // ---- Public: availability and quotes ----------------------------------------------
 

@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api/http";
+import { listingsApiBase } from "@/lib/listing-scope";
 import type { Coded, CountryRef, Money, Photo, Place, PricePeriod, PublicAvailability } from "@/lib/api/types";
 import type { ListingExpiry } from "@/lib/listing-expiry";
 import type { AvailabilityStatus } from "@/lib/nights";
@@ -87,7 +88,7 @@ export type AvailabilityChange = { from: string; to: string; status: Availabilit
 
 /** 403 when the caller manages no listings at all. */
 export const listMyListings = (page = 1) =>
-  apiFetch<MyListingPage>(`/v1/me/listings?page=${page}&page_size=48`);
+  apiFetch<MyListingPage>(`${listingsApiBase()}?page=${page}&page_size=48`);
 
 /**
  * The lister’s calendar. Without a span the API returns today and the next 90
@@ -95,18 +96,18 @@ export const listMyListings = (page = 1) =>
  */
 export const getMyAvailability = (listingId: string, span?: { from: string; to: string }) =>
   apiFetch<ListerAvailability>(
-    `/v1/me/listings/${encodeURIComponent(listingId)}/availability${span ? `?from=${span.from}&to=${span.to}` : ""}`,
+    `${listingsApiBase()}/${encodeURIComponent(listingId)}/availability${span ? `?from=${span.from}&to=${span.to}` : ""}`,
   );
 
 /** Applies the changes in order, all or none. Field errors are named `changes[i].from` and so on. */
 export const changeMyAvailability = (listingId: string, changes: AvailabilityChange[]) =>
-  apiFetch<ListerAvailability>(`/v1/me/listings/${encodeURIComponent(listingId)}/availability`, {
+  apiFetch<ListerAvailability>(`${listingsApiBase()}/${encodeURIComponent(listingId)}/availability`, {
     method: "PUT",
     body: { changes },
   });
 
 export const setStayRules = (listingId: string, rules: { min_nights?: number; max_guests?: number }) =>
-  apiFetch<{ listing: MyListing }>(`/v1/me/listings/${encodeURIComponent(listingId)}/stay-rules`, {
+  apiFetch<{ listing: MyListing }>(`${listingsApiBase()}/${encodeURIComponent(listingId)}/stay-rules`, {
     method: "PATCH",
     body: rules,
   });

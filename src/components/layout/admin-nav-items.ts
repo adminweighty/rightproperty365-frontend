@@ -24,6 +24,7 @@ import {
   type PlatformRole,
   type User,
 } from "@/lib/api/auth";
+import { ASSIST_ROLES } from "@/lib/api/assisted";
 
 /**
  * The portals' navigation. First the administrator portal: what the header shows in place of
@@ -52,6 +53,8 @@ const GROUPS: AdminNavGroup[] = [
     label: "Accounts",
     items: [
       { href: "/admin/users", label: "Accounts", roles: USER_READ_ROLES },
+      // An advertiser who needs help has a listing uploaded for them (API 0.69.0).
+      { href: "/admin/assisted-listings", label: "Upload a listing for an account", roles: ASSIST_ROLES },
       { href: "/admin/notifications", label: "App notifications", roles: BROADCAST_ROLES },
       { href: "/admin/leases", label: "All leases", roles: SIGNING_OVERSIGHT_ROLES },
       { href: "/admin/agreements", label: "All agreements", roles: SIGNING_OVERSIGHT_ROLES },

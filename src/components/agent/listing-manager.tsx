@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ListingPhotoImage } from "@/components/agent/listing-photo-image";
+import { useListingScope } from "@/components/agent/use-listing-scope";
 import { NoAccess, RequireAuth } from "@/components/auth/require-auth";
 import { PackageUsageCard, packageAccounts } from "@/components/packages/package-card";
 import { ChipNav, EmptyState, formatWhen, LoadError, LoadingBlock } from "@/components/portal/portal-ui";
@@ -15,7 +16,7 @@ import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Pagination } from "@/components/ui/pagination";
 import { listMyListings, type MyListing } from "@/lib/api/availability";
-import { getDashboard } from "@/lib/api/dashboard";
+import { getDashboard, type Dashboard } from "@/lib/api/dashboard";
 import type { ApiResult } from "@/lib/api/http";
 import {
   archiveListing,
@@ -125,6 +126,7 @@ function Row({
   now: number;
   onAction: (listing: ManagedListing, button: ActionButton) => void;
 }) {
+  const scope = useListingScope();
   const listing = detail?.status === "ready" ? detail.listing : null;
   const status = listing?.status ?? summary.status;
   const pending = pendingChangesBadge(listing?.pending_changes);
@@ -175,7 +177,7 @@ function Row({
           {summary.property_type.label && <Badge>{summary.property_type.label}</Badge>}
         </div>
         <h2 className="mt-2 font-sans text-lg font-medium tracking-normal">
-          <Link href={`/agent/listings/${summary.id}`} className="text-ink hover:underline">
+          <Link href={scope.href(`/${summary.id}`)} className="text-ink hover:underline">
             {title}
           </Link>
         </h2>
@@ -224,7 +226,7 @@ function Row({
         )}
 
         <div className="mt-4 flex flex-wrap gap-2">
-          <ButtonLink href={`/agent/listings/${summary.id}`} variant={buttons.length ? "secondary" : "primary"} size="md">
+          <ButtonLink href={scope.href(`/${summary.id}`)} variant={buttons.length ? "secondary" : "primary"} size="md">
             {editLinkLabel(listing?.actions)}
             <span className="sr-only"> {title}</span>
           </ButtonLink>
@@ -245,7 +247,7 @@ function Row({
               <span className="sr-only"> {title}</span>
             </ButtonLink>
           )}
-          {status !== "DRAFT" && (
+          {status !== "DRAFT" && !scope.assisted && (
             <ButtonLink href={listingAnalyticsPath(summary.id)} variant="ghost">
               <BarChart3 className="size-4" aria-hidden="true" />
               Analytics
@@ -253,7 +255,7 @@ function Row({
             </ButtonLink>
           )}
           {isStay && (
-            <ButtonLink href={`/agent/listings/${summary.id}/availability`} variant="ghost">
+            <ButtonLink href={scope.href(`/${summary.id}/availability`)} variant="ghost">
               <CalendarDays className="size-4" aria-hidden="true" />
               Manage availability
               <span className="sr-only"> of {title}</span>
@@ -274,6 +276,12 @@ const emptyText: Record<string, string> = {
   ARCHIVED: "No archived listings.",
 };
 
+/** Stands in for the dashboard where there is none to read. */
+const noDashboard = async (): Promise<ApiResult<Dashboard>> => ({
+  ok: false,
+  failure: { code: "NOT_LOADED", message: "", status: 0 },
+});
+
 function Manager({ periods }: { periods: Record<string, string> }) {
   const params = useSearchParams();
   const requested = params.get("status");
@@ -281,7 +289,9 @@ function Manager({ periods }: { periods: Record<string, string> }) {
   const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
 
   const { state, reload } = useApi(loadSummaries);
-  const dashboard = useApi(getDashboard);
+  // An administrator helping an account has no dashboard of the account: the API decides what it may add.
+  const scope = useListingScope();
+  const dashboard = useApi(scope.assisted ? noDashboard : getDashboard);
   const [pending, setPending] = useState<Pending>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | undefined>();
@@ -296,7 +306,7 @@ function Manager({ periods }: { periods: Record<string, string> }) {
     state.status === "ready" ? pageItems.map((item) => item.id) : [],
   );
 
-  const canCreate = dashboard.state.status === "ready" && dashboard.state.data.capabilities.manages_listings;
+  const canCreate = scope.assisted || (dashboard.state.status === "ready" && dashboard.state.data.capabilities.manages_listings);
 
   if (state.status === "error" && state.failure.status === 403) return <NoAccess />;
 
@@ -355,20 +365,24 @@ function Manager({ periods }: { periods: Record<string, string> }) {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl">Your listings</h1>
-          <p className="mt-2 text-muted">
-            The listings you or your organisation manage, newest first.{" "}
-            <Link href="/agent/requests" className="font-medium text-primary-ink hover:underline">
-              Request inbox
-            </Link>
-            {" · "}
-            <Link href="/agent/analytics" className="font-medium text-primary-ink hover:underline">
-              Analytics
-            </Link>
-          </p>
+          <h1 className="text-4xl">{scope.assisted ? "Their listings" : "Your listings"}</h1>
+          {scope.assisted ? (
+            <p className="mt-2 text-muted">The listings this account or its organisation manages, newest first.</p>
+          ) : (
+            <p className="mt-2 text-muted">
+              The listings you or your organisation manage, newest first.{" "}
+              <Link href="/agent/requests" className="font-medium text-primary-ink hover:underline">
+                Request inbox
+              </Link>
+              {" · "}
+              <Link href="/agent/analytics" className="font-medium text-primary-ink hover:underline">
+                Analytics
+              </Link>
+            </p>
+          )}
         </div>
         {canCreate && (
-          <ButtonLink href="/agent/listings/new" size="lg">
+          <ButtonLink href={scope.href("/new")} size="lg">
             <Plus className="size-4" aria-hidden="true" />
             Add a listing
           </ButtonLink>
@@ -412,11 +426,11 @@ function Manager({ periods }: { periods: Record<string, string> }) {
                 title={emptyText[status] ?? `No listings are ${listingStatusLabels[status]?.toLowerCase() ?? "here"}.`}
                 action={
                   canCreate && !status ? (
-                    <ButtonLink href="/agent/listings/new" variant="secondary">
+                    <ButtonLink href={scope.href("/new")} variant="secondary">
                       Add a listing
                     </ButtonLink>
                   ) : status ? (
-                    <ButtonLink href="/agent/listings" variant="secondary">
+                    <ButtonLink href={scope.href()} variant="secondary">
                       See all listings
                     </ButtonLink>
                   ) : undefined

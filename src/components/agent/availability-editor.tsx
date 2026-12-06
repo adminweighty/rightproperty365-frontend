@@ -3,6 +3,7 @@
 import { ChevronLeft, Lock } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useListingScope } from "@/components/agent/use-listing-scope";
 import { NoAccess, RequireAuth } from "@/components/auth/require-auth";
 import { NightCalendar, type NightKind } from "@/components/availability/night-calendar";
 import { Alert } from "@/components/ui/alert";
@@ -85,6 +86,7 @@ function zoneName(timezone: string): string {
 type Saved = { tone: "success"; text: string } | { tone: "danger"; failure: ApiFailure } | null;
 
 function Editor({ listingId }: { listingId: string }) {
+  const scope = useListingScope();
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -134,8 +136,8 @@ function Editor({ listingId }: { listingId: string }) {
       <div className="rounded-lg border border-dashed border-line-strong p-10 text-center">
         <h1 className="text-2xl">{state.title}</h1>
         <p className="mx-auto mt-2 max-w-md text-muted">{state.text}</p>
-        <ButtonLink href="/agent/listings" variant="secondary" className="mt-6">
-          Back to your listings
+        <ButtonLink href={scope.href()} variant="secondary" className="mt-6">
+          {scope.assisted ? "Back to the listings" : "Back to your listings"}
         </ButtonLink>
       </div>
     );
@@ -257,9 +259,9 @@ function Editor({ listingId }: { listingId: string }) {
 
   return (
     <>
-      <Link href="/agent/listings" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary-ink hover:underline">
+      <Link href={scope.href()} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary-ink hover:underline">
         <ChevronLeft className="size-4" aria-hidden="true" />
-        Your listings
+        {scope.assisted ? "Listings of this account" : "Your listings"}
       </Link>
       <h1 className="mt-2 text-3xl md:text-4xl">Availability</h1>
       <p className="mt-2 text-lg text-ink">

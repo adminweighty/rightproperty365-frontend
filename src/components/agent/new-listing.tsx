@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useListingScope } from "@/components/agent/use-listing-scope";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { BackLink, LoadError, LoadingBlock } from "@/components/portal/portal-ui";
 import { useApi } from "@/components/portal/use-api";
@@ -10,7 +11,9 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, fieldDescribedBy, Input } from "@/components/ui/field";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { getDashboard, type Dashboard } from "@/lib/api/dashboard";
+import { getAssistedAccount } from "@/lib/api/assisted";
+import { getDashboard } from "@/lib/api/dashboard";
+import type { ApiResult } from "@/lib/api/http";
 import { createListing } from "@/lib/api/manage-listings";
 import type { EditorOption } from "@/lib/api/server/listing-editor";
 
@@ -18,21 +21,47 @@ const OWNER = "owner";
 
 type Choice = { value: string; label: string; market?: string };
 
+/** Who lists: the organisations the person may list for, and whether they list their own property. */
+type Lister = {
+  organisations: { id: string; name: string; role_label: string; market_code: string }[];
+  direct_owner: boolean;
+  /** An administrator is adding the listing for the account (API 0.69.0). */
+  assisted: boolean;
+};
+
 /** Who a new listing can be for: each organisation the person lists for, and themselves as a direct owner. */
-function choicesFor(data: Dashboard): Choice[] {
-  const choices: Choice[] = data.organisations
-    .filter((organisation) => organisation.can_manage_listings)
-    .map((organisation) => ({
-      value: organisation.id,
-      label: `${organisation.name} (${organisation.role_label})`,
-      market: organisation.market_code,
-    }));
-  if (data.direct_owner) choices.push({ value: OWNER, label: "Yourself, as the owner of the property" });
+function choicesFor(data: Lister): Choice[] {
+  const choices: Choice[] = data.organisations.map((organisation) => ({
+    value: organisation.id,
+    label: `${organisation.name} (${organisation.role_label})`,
+    market: organisation.market_code,
+  }));
+  if (data.direct_owner) {
+    choices.push({ value: OWNER, label: data.assisted ? "The account holder, as the owner of the property" : "Yourself, as the owner of the property" });
+  }
   return choices;
 }
 
-function Form({ data, countries }: { data: Dashboard; countries: EditorOption[] }) {
+async function loadOwn(): Promise<ApiResult<Lister>> {
+  const result = await getDashboard();
+  if (!result.ok) return result;
+  const { organisations, direct_owner } = result.data;
+  return {
+    ...result,
+    data: { organisations: organisations.filter((organisation) => organisation.can_manage_listings), direct_owner, assisted: false },
+  };
+}
+
+const loadAssisted = (account: string) => async (): Promise<ApiResult<Lister>> => {
+  const result = await getAssistedAccount(account);
+  if (!result.ok) return result;
+  const { organisations, direct_owner } = result.data.account;
+  return { ...result, data: { organisations, direct_owner, assisted: true } };
+};
+
+function Form({ data, countries }: { data: Lister; countries: EditorOption[] }) {
   const router = useRouter();
+  const scope = useListingScope();
   const choices = choicesFor(data);
   const [owner, setOwner] = useState(choices.length === 1 ? choices[0].value : "");
   const [country, setCountry] = useState(choices.length === 1 ? (choices[0].market ?? "") : "");
@@ -85,7 +114,7 @@ function Form({ data, countries }: { data: Dashboard; countries: EditorOption[] 
       ...(choices.length > 1 ? (owner === OWNER ? { as_direct_owner: true } : { organisation_id: owner }) : {}),
     });
     if (result.ok) {
-      router.replace(`/agent/listings/${result.data.listing.id}`);
+      router.replace(scope.href(`/${result.data.listing.id}`));
       return;
     }
     setSending(false);
@@ -104,7 +133,7 @@ function Form({ data, countries }: { data: Dashboard; countries: EditorOption[] 
 
   return (
     <>
-      <BackLink href="/agent/listings">Your listings</BackLink>
+      <BackLink href={scope.href()}>{data.assisted ? "Listings of this account" : "Your listings"}</BackLink>
       <h1 className="mt-2 text-4xl">Add a listing</h1>
       <p className="mt-3 max-w-2xl leading-relaxed text-muted">
         We start a draft that only you and your team can see. You then add the details and photos, and submit it for
@@ -178,7 +207,9 @@ function Form({ data, countries }: { data: Dashboard; countries: EditorOption[] 
 }
 
 function Loader({ countries }: { countries: EditorOption[] }) {
-  const { state, reload } = useApi(getDashboard);
+  const { account } = useListingScope();
+  const load = useMemo(() => (account ? loadAssisted(account) : loadOwn), [account]);
+  const { state, reload } = useApi(load);
   if (state.status === "loading") return <LoadingBlock label="Loading" />;
   if (state.status === "error") return <LoadError failure={state.failure} onRetry={reload} />;
   return <Form data={state.data} countries={countries} />;
