@@ -202,6 +202,32 @@
     animation: rp-wobble 900ms var(--rp-motion-easing-standard) 600ms;
   }
 }
+/*
+ * The bar at the top of the page while the next page loads (NavProgress). It
+ * fills quickly at first and ever more slowly, and never reaches the end by
+ * itself: the page arriving removes it.
+ */
+@utility nav-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 100;
+  height: 3px;
+  pointer-events: none;
+  background: var(--color-accent);
+  transform-origin: left;
+  transform: scaleX(0.9);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rp-nav-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) both;
+  }
+}
+@keyframes rp-nav-progress {
+  from {
+    transform: scaleX(0.05);
+  }
+  to {
+    transform: scaleX(0.9);
+  }
+}
 @keyframes rp-enter-rise {
   from {
     transform: translateY(16px);

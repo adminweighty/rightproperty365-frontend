@@ -4,6 +4,7 @@ import { Geist_Mono, Inter } from "next/font/google";
 import { AnalyticsRoot } from "@/components/analytics/analytics-root";
 import { NotificationsProvider } from "@/components/account/notifications-provider";
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { NavProgress } from "@/components/layout/nav-progress";
 import { SavedListingsProvider } from "@/components/listings/saved-listings-provider";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { PortalShell } from "@/components/layout/portal-shell";
@@ -61,6 +62,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SavedListingsProvider>
             {/* The unread count behind the header bell, read in the browser for the same reason. */}
             <NotificationsProvider>
+              {/* Says at once that a clicked link was taken, while the next page loads. */}
+              <NavProgress />
               <TestSiteBanner />
               <SiteHeader />
               {/* "We've updated our Terms": signed-in people with a version to accept again. Usually renders nothing. */}
