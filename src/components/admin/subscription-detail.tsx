@@ -28,8 +28,11 @@ import {
   fieldText,
   formatAmount,
   formatDay,
+  categoryLabel,
   PERIOD_LENGTH,
   periodLabel,
+  periodWithLength,
+  unitsText,
   subscriptionStatus,
   toCents,
   todayIso,
@@ -152,8 +155,14 @@ function RecordPayment({ sub, onDone, onStale }: { sub: Subscription; onDone: (d
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-muted">
           Do this once the money is in our account. The subscription starts now
-          {sub.renewal_of ? " (or when the current paid period ends, for this renewal)" : ""} and lasts{" "}
-          {PERIOD_LENGTH[sub.period] ?? periodLabel(sub.period)}. The requester is emailed. If more than the invoice was paid,
+          {sub.renewal_of ? " (or when the current paid period ends, for this renewal)" : ""}
+          {sub.period === "ONE_OFF" ? "" : ` and lasts ${PERIOD_LENGTH[sub.period] ?? periodLabel(sub.period)}`}.{" "}
+          {(sub.category ?? "LISTINGS") === "LISTINGS"
+            ? sub.unit_label
+              ? `The account can then have ${unitsText(sub.unit_label, sub.quantity ?? 1)} live.`
+              : ""
+            : "Nothing is switched on automatically for this one: deliver what was bought once it is active."}{" "}
+          The requester is emailed. If more than the invoice was paid,
           the amount received is recorded and the difference is refunded as the Refund Policy says.
         </p>
         <form onSubmit={submit} noValidate className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -394,9 +403,9 @@ function Detail({ subscriptionId, user }: { subscriptionId: string; user: User }
                   {sub.plan_name}
                 </Link>
               </Row>
-              <Row label="Period">
-                {periodLabel(sub.period)} ({PERIOD_LENGTH[sub.period] ?? sub.period})
-              </Row>
+              <Row label="Category">{categoryLabel(sub.category)}</Row>
+              {sub.unit_label && <Row label="Quantity">{unitsText(sub.unit_label, sub.quantity ?? 1)}</Row>}
+              <Row label="Period">{periodWithLength(sub.period)}</Row>
               <Row label="Amount">{formatAmount(sub.amount, sub.currency_code)}</Row>
               <Row label="Invoice reference">{sub.invoice_number}</Row>
               <Row label="Country and currency">

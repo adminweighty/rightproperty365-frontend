@@ -28,12 +28,14 @@ import {
   adminRetirePlan,
   adminUpdatePlan,
   type FeatureCode,
+  type PlanCategory,
   type PlanPrice,
-  type SubscriberKind,
+  type PlanSubscriberKind,
+  type SubscriptionPeriod,
   type SubscriptionPlan,
   type SubscriptionPlanInput,
 } from "@/lib/api/subscriptions";
-import { actionMessage, AMOUNT_PATTERN, FEATURE_LABELS, fieldText, toCents } from "@/lib/subscriptions";
+import { actionMessage, AMOUNT_PATTERN, FEATURE_LABELS, fieldText, PERIODS, periodWithLength, PLAN_CATEGORIES, toCents } from "@/lib/subscriptions";
 import { cn } from "@/lib/cn";
 import { PACKAGE_CODE } from "@/lib/packages";
 
@@ -52,13 +54,20 @@ type Props = {
 type Loaded = { featureCodes: FeatureCode[]; roles: string[]; plan: SubscriptionPlan | null };
 
 type FeatureDraft = { value: string; unlimited: boolean };
-type PriceRow = { key: string; currency: string; quarterly: string; yearly: string; /** Founding prices beside the standard ones (API 0.63.0). */ foundingQuarterly: string; foundingYearly: string };
+/** One price: a currency, a period and an amount, with the founding price beside it (API 0.63.0). */
+type PriceRow = { key: string; currency: string; period: SubscriptionPeriod; amount: string; founding: string };
 type BenefitRow = { key: string; text: string };
 
 type Draft = {
   name: string;
   description: string;
-  kind: SubscriberKind;
+  kind: PlanSubscriberKind;
+  /** API 0.70.0: what kind of fee it is, what the price is per ("" for a flat price), how many can be bought, and the offer's last day. */
+  category: PlanCategory;
+  unitLabel: string;
+  minUnits: string;
+  maxUnits: string;
+  offerEndsOn: string;
   roles: string[];
   features: Record<string, FeatureDraft>;
   benefits: BenefitRow[];
@@ -67,7 +76,12 @@ type Draft = {
   packageCode: string;
 };
 
-type Errors = Partial<Record<"name" | "description" | "subscriber_kind" | "eligible_roles" | "features" | "benefits" | "prices" | "sort_order" | "package_code", string>>;
+type Errors = Partial<
+  Record<
+    "name" | "description" | "subscriber_kind" | "eligible_roles" | "features" | "benefits" | "prices" | "sort_order" | "package_code" | "category" | "unit_label" | "min_units" | "max_units" | "offer_ends_on",
+    string
+  >
+>;
 
 let rowCount = 0;
 const rowKey = () => `row-${(rowCount += 1)}`;
@@ -75,7 +89,13 @@ const rowKey = () => `row-${(rowCount += 1)}`;
 const KIND_OPTIONS = [
   { value: "INDIVIDUAL", label: "For a person" },
   { value: "ORGANISATION", label: "For an organisation (its principal takes it)" },
+  { value: "ANY", label: "For a person, or an organisation they run" },
 ];
+
+const CATEGORY_OPTIONS = PLAN_CATEGORIES.map((item) => ({ value: item.code, label: item.label }));
+const PERIOD_OPTIONS = PERIODS.map((value) => ({ value, label: periodWithLength(value) }));
+const UNITS_MAX = 100_000;
+const newPrice = (currency = "USD"): PriceRow => ({ key: rowKey(), currency, period: "MONTHLY", amount: "", founding: "" });
 
 /** MAX_ACTIVE_LISTINGS first, then the API's order. */
 const orderedCodes = (codes: FeatureCode[]) =>
@@ -87,26 +107,23 @@ function toDraft(plan: SubscriptionPlan | null, codes: FeatureCode[]): Draft {
     const feature = plan?.features.find((item) => item.code === code);
     features[code] = { value: feature && feature.limit !== null ? String(feature.limit) : "", unlimited: Boolean(feature && feature.limit === null) };
   }
-  const byCurrency = new Map<string, PriceRow>();
-  for (const price of plan?.prices ?? []) {
-    const row = byCurrency.get(price.currency_code) ?? { key: rowKey(), currency: price.currency_code, quarterly: "", yearly: "", foundingQuarterly: "", foundingYearly: "" };
-    if (price.period === "QUARTERLY") {
-      row.quarterly = price.amount;
-      row.foundingQuarterly = price.founding_amount ?? "";
-    } else {
-      row.yearly = price.amount;
-      row.foundingYearly = price.founding_amount ?? "";
-    }
-    byCurrency.set(price.currency_code, row);
-  }
+  const rank = (period: string) => (PERIODS as readonly string[]).indexOf(period);
+  const prices: PriceRow[] = [...(plan?.prices ?? [])]
+    .sort((a, b) => a.currency_code.localeCompare(b.currency_code) || rank(a.period) - rank(b.period))
+    .map((price) => ({ key: rowKey(), currency: price.currency_code, period: price.period, amount: price.amount, founding: price.founding_amount ?? "" }));
   return {
     name: plan?.name ?? "",
     description: plan?.description ?? "",
     kind: plan?.subscriber_kind ?? "INDIVIDUAL",
+    category: plan?.category ?? "LISTINGS",
+    unitLabel: plan?.unit_label ?? "",
+    minUnits: plan?.unit_label ? String(plan.min_units ?? 1) : "",
+    maxUnits: plan?.unit_label && plan.max_units ? String(plan.max_units) : "",
+    offerEndsOn: plan?.offer_ends_on ?? "",
     roles: plan?.eligible_roles ?? [],
     features,
     benefits: (plan?.benefits ?? []).map((text) => ({ key: rowKey(), text })),
-    prices: byCurrency.size > 0 ? [...byCurrency.values()] : [{ key: rowKey(), currency: "USD", quarterly: "", yearly: "", foundingQuarterly: "", foundingYearly: "" }],
+    prices: prices.length > 0 ? prices : [newPrice()],
     sortOrder: plan ? String(plan.sort_order) : "",
     packageCode: plan?.package_code ?? "",
   };
@@ -122,8 +139,23 @@ function validate(draft: Draft, hadPackageCode = false): { input: SubscriptionPl
   if (description.length > 2000) errors.description = "Use 2000 characters or fewer.";
   if (draft.roles.length === 0) errors.eligible_roles = "Choose at least one role the plan is offered to.";
 
+  const unitLabel = draft.unitLabel.trim().toLowerCase();
+  if (unitLabel.length > 30) errors.unit_label = "Use 30 characters or fewer, for example property.";
+  const whole = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text.trim()) : null);
+  const minUnits = unitLabel ? (draft.minUnits.trim() ? whole(draft.minUnits) : 1) : 1;
+  const maxUnits = unitLabel ? (draft.maxUnits.trim() ? whole(draft.maxUnits) : 0) : 0;
+  if (minUnits === null || minUnits < 1 || minUnits > UNITS_MAX) errors.min_units = `Enter a whole number from 1 to ${UNITS_MAX.toLocaleString("en-GB")}, or leave it empty for 1.`;
+  else if (maxUnits === null || maxUnits > UNITS_MAX || (maxUnits !== 0 && maxUnits < minUnits)) {
+    errors.max_units = "Enter a whole number that is not below the fewest, or leave it empty for no upper limit.";
+  }
+  const offerEndsOn = draft.offerEndsOn.trim();
+  if (offerEndsOn && !/^\d{4}-\d{2}-\d{2}$/.test(offerEndsOn)) errors.offer_ends_on = "Choose a date, or leave it empty.";
+  // The listing limit of a listing plan priced per property is the quantity paid for: the API sets it.
+  const perUnitListings = draft.category === "LISTINGS" && Boolean(unitLabel);
+
   const features: { code: string; limit: number | null }[] = [];
   for (const [code, feature] of Object.entries(draft.features)) {
+    if (code === "MAX_ACTIVE_LISTINGS" && (perUnitListings || draft.category !== "LISTINGS")) continue;
     if (feature.unlimited) {
       features.push({ code, limit: null });
       continue;
@@ -148,45 +180,36 @@ function validate(draft: Draft, hadPackageCode = false): { input: SubscriptionPl
   const prices: PlanPrice[] = [];
   const seen = new Set<string>();
   for (const row of draft.prices) {
-    const quarterly = row.quarterly.trim();
-    const yearly = row.yearly.trim();
-    if (!quarterly && !yearly) continue;
+    const amount = row.amount.trim();
+    const founding = row.founding.trim();
+    if (!amount && !founding) continue;
+    const words = `${row.currency || "A price"} ${periodWithLength(row.period).toLowerCase()}`;
     if (!/^[A-Z]{3}$/.test(row.currency)) {
       errors.prices ??= "Choose the currency of each price.";
       continue;
     }
-    if (seen.has(row.currency)) {
-      errors.prices ??= `${row.currency} is listed twice. Use one row per currency.`;
+    if (seen.has(`${row.currency} ${row.period}`)) {
+      errors.prices ??= `${words} is listed twice. Use one row per currency and period.`;
       continue;
     }
-    seen.add(row.currency);
-    for (const [period, amount, founding] of [
-      ["QUARTERLY", quarterly, row.foundingQuarterly.trim()],
-      ["YEARLY", yearly, row.foundingYearly.trim()],
-    ] as const) {
-      const words = period === "QUARTERLY" ? "quarterly" : "yearly";
-      if (!amount) {
-        if (founding) errors.prices ??= `${row.currency} ${words}: enter the price before its founding price.`;
-        continue;
-      }
-      const cents = toCents(amount);
-      if (!AMOUNT_PATTERN.test(amount) || cents === null || cents <= 0) {
-        errors.prices ??= `${row.currency} ${words}: enter an amount above 0 with at most two decimals, for example 30.00.`;
-        continue;
-      }
-      if (!founding) {
-        prices.push({ currency_code: row.currency, period, amount });
-        continue;
-      }
-      const foundingCents = toCents(founding);
-      if (!AMOUNT_PATTERN.test(founding) || foundingCents === null || foundingCents <= 0 || foundingCents >= cents) {
-        errors.prices ??= `${row.currency} ${words} founding price: enter an amount above 0 and below the price.`;
-        continue;
-      }
-      prices.push({ currency_code: row.currency, period, amount, founding_amount: founding });
+    seen.add(`${row.currency} ${row.period}`);
+    const cents = toCents(amount);
+    if (!AMOUNT_PATTERN.test(amount) || cents === null || cents <= 0) {
+      errors.prices ??= `${words}: enter an amount above 0 with at most two decimals, for example 30.00.`;
+      continue;
     }
+    if (!founding) {
+      prices.push({ currency_code: row.currency, period: row.period, amount });
+      continue;
+    }
+    const foundingCents = toCents(founding);
+    if (!AMOUNT_PATTERN.test(founding) || foundingCents === null || foundingCents <= 0 || foundingCents >= cents) {
+      errors.prices ??= `${words} founding price: enter an amount above 0 and below the price.`;
+      continue;
+    }
+    prices.push({ currency_code: row.currency, period: row.period, amount, founding_amount: founding });
   }
-  if (prices.length === 0) errors.prices ??= "Enter at least one price: a quarterly or a yearly amount in one currency.";
+  if (prices.length === 0) errors.prices ??= "Enter at least one price.";
 
   const sortText = draft.sortOrder.trim();
   if (sortText && !/^-?\d+$/.test(sortText)) errors.sort_order = "Enter a whole number, or leave it empty.";
@@ -203,6 +226,11 @@ function validate(draft: Draft, hadPackageCode = false): { input: SubscriptionPl
       name,
       description,
       subscriber_kind: draft.kind,
+      category: draft.category,
+      unit_label: unitLabel,
+      min_units: minUnits ?? 1,
+      max_units: maxUnits ?? 0,
+      offer_ends_on: offerEndsOn,
       eligible_roles: draft.roles,
       features,
       benefits,
@@ -218,6 +246,11 @@ const ERROR_TARGETS: [keyof Errors, string][] = [
   ["name", "plan-name"],
   ["description", "plan-description"],
   ["subscriber_kind", "plan-kind"],
+  ["category", "plan-category"],
+  ["unit_label", "plan-unit"],
+  ["min_units", "plan-min-units"],
+  ["max_units", "plan-max-units"],
+  ["offer_ends_on", "plan-offer-ends"],
   ["eligible_roles", "plan-roles"],
   ["features", "plan-features"],
   ["benefits", "plan-benefits"],
@@ -305,6 +338,11 @@ function Form({
       name: fieldText("Name", fields.name),
       description: fieldText("Description", fields.description),
       subscriber_kind: fieldText("Who takes it", fields.subscriber_kind),
+      category: fieldText("Category", fields.category),
+      unit_label: fieldText("Priced per", fields.unit_label),
+      min_units: fieldText("Fewest", fields.min_units),
+      max_units: fieldText("Most", fields.max_units),
+      offer_ends_on: fieldText("Offer ends on", fields.offer_ends_on),
       eligible_roles: fieldText("Roles", fields.eligible_roles),
       features: fieldText("Limits", fields.features),
       benefits: fieldText("Benefits", fields.benefits),
@@ -394,11 +432,79 @@ function Form({
               options={KIND_OPTIONS}
               value={draft.kind}
               disabled={readOnly}
-              onValueChange={(value) => set({ kind: (value || "INDIVIDUAL") as SubscriberKind })}
+              onValueChange={(value) => set({ kind: (value || "INDIVIDUAL") as PlanSubscriberKind })}
               aria-invalid={Boolean(errors.subscriber_kind)}
               aria-describedby={fieldDescribedBy("plan-kind", { error: errors.subscriber_kind })}
             />
           </Field>
+          <Field
+            id="plan-category"
+            label="Category"
+            hint="An account holds one listing plan at a time, and it sets how many listings can be live. Everything else is held beside it."
+            error={errors.category}
+            className="sm:max-w-md"
+          >
+            <SearchableSelect
+              id="plan-category"
+              options={CATEGORY_OPTIONS}
+              value={draft.category}
+              disabled={readOnly}
+              onValueChange={(value) => set({ category: (value || "LISTINGS") as PlanCategory })}
+              aria-invalid={Boolean(errors.category)}
+              aria-describedby={fieldDescribedBy("plan-category", { hint: "x", error: errors.category })}
+            />
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field id="plan-unit" label="Priced per" optional hint="For example property. Empty: one flat price." error={errors.unit_label}>
+              <Input
+                id="plan-unit"
+                maxLength={30}
+                value={draft.unitLabel}
+                disabled={readOnly}
+                onChange={(event) => set({ unitLabel: event.target.value })}
+                aria-invalid={Boolean(errors.unit_label)}
+                aria-describedby={fieldDescribedBy("plan-unit", { hint: "x", error: errors.unit_label })}
+              />
+            </Field>
+            <Field id="plan-min-units" label="Fewest" optional hint="The smallest quantity." error={errors.min_units}>
+              <Input
+                id="plan-min-units"
+                inputMode="numeric"
+                value={draft.unitLabel.trim() ? draft.minUnits : ""}
+                disabled={readOnly || !draft.unitLabel.trim()}
+                onChange={(event) => set({ minUnits: event.target.value })}
+                aria-invalid={Boolean(errors.min_units)}
+                aria-describedby={fieldDescribedBy("plan-min-units", { hint: "x", error: errors.min_units })}
+              />
+            </Field>
+            <Field id="plan-max-units" label="Most" optional hint="Empty: no upper limit." error={errors.max_units}>
+              <Input
+                id="plan-max-units"
+                inputMode="numeric"
+                value={draft.unitLabel.trim() ? draft.maxUnits : ""}
+                disabled={readOnly || !draft.unitLabel.trim()}
+                onChange={(event) => set({ maxUnits: event.target.value })}
+                aria-invalid={Boolean(errors.max_units)}
+                aria-describedby={fieldDescribedBy("plan-max-units", { hint: "x", error: errors.max_units })}
+              />
+            </Field>
+          </div>
+          <Field id="plan-offer-ends" label="Offer ends on" optional hint="The last day it can be taken. Afterwards it is no longer shown." error={errors.offer_ends_on} className="sm:max-w-56">
+            <Input
+              id="plan-offer-ends"
+              type="date"
+              value={draft.offerEndsOn}
+              disabled={readOnly}
+              onChange={(event) => set({ offerEndsOn: event.target.value })}
+              aria-invalid={Boolean(errors.offer_ends_on)}
+              aria-describedby={fieldDescribedBy("plan-offer-ends", { hint: "x", error: errors.offer_ends_on })}
+            />
+          </Field>
+          {plan?.code && (
+            <p className="text-sm text-muted">
+              This is line <span className="font-mono text-ink">{plan.code}</span> of the fees schedule. Loading the schedule again writes over changes made here.
+            </p>
+          )}
           <Field id="plan-sort" label="Sort order" optional hint="Lower numbers are listed first." error={errors.sort_order} className="sm:max-w-48">
             <Input
               id="plan-sort"
@@ -428,7 +534,7 @@ function Form({
           <legend className={cn(legendClass, "px-1")}>Offered to</legend>
           <p className="text-sm text-muted">Only people whose role is approved can take the plan.</p>
           {roleChoices.length === 0 ? (
-            <p className="mt-2 text-muted">No professional roles were sent by the API.</p>
+            <p className="mt-2 text-muted">No roles were sent by the API.</p>
           ) : (
             <ul className="mt-2 grid gap-1 sm:grid-cols-2">
               {roleChoices.map((role) => (
@@ -459,9 +565,14 @@ function Form({
           aria-describedby={errors.features ? "plan-features-error" : undefined}
         >
           <legend className={cn(legendClass, "px-1")}>Limits</legend>
-          <p className="text-sm text-muted">Leave a limit empty to leave it out of the plan. Limits are shown to subscribers but not enforced yet.</p>
+          <p className="text-sm text-muted">
+            Leave a limit empty to leave it out of the plan. Only the listing limit of a listing plan is enforced. A listing plan priced per
+            property needs none: the limit is the number of properties paid for.
+          </p>
           <ul className="mt-3 space-y-3">
-            {Object.entries(draft.features).map(([code, feature]) => {
+            {Object.entries(draft.features)
+              .filter(([code]) => code !== "MAX_ACTIVE_LISTINGS" || (draft.category === "LISTINGS" && !draft.unitLabel.trim()))
+              .map(([code, feature]) => {
               const id = `feature-${code}`;
               const label = `Most ${(FEATURE_LABELS[code] ?? titleFromCode(code)).toLowerCase()}`;
               return (
@@ -548,89 +659,63 @@ function Form({
         >
           <legend className={cn(legendClass, "px-1")}>Prices</legend>
           <p className="text-sm text-muted">
-            One row per currency. Quarterly is for 3 months, yearly for a year. Either may be left empty, but the package needs at
-            least one price. A country with no price in its own currency is invoiced the US dollar price. A founding price is
-            what the first subscribers pay while the founding offer is on; it must be below the price.
+            One row per currency and period. For a plan priced per unit, enter the price of one unit for the whole period (a month
+            at 15.00 is 28.50 for 2 months with 5% off). A country with no price in its own currency is invoiced the US dollar price.
+            A founding price is what the first subscribers pay while the founding offer is on; it must be below the price.
           </p>
           <ul className="mt-3 space-y-4">
             {draft.prices.map((row, index) => (
-              <li key={row.key} className="grid gap-3 rounded-md bg-sunken p-3 sm:grid-cols-2 xl:grid-cols-[1.2fr_1fr_1fr_1fr_1fr_auto] xl:items-end">
+              <li key={row.key} className="grid gap-3 rounded-md bg-sunken p-3 sm:grid-cols-2 xl:grid-cols-[1.2fr_1.2fr_1fr_1fr_auto] xl:items-end">
                 <Field id={`price-${row.key}-currency`} label="Currency">
                   <SearchableSelect
                     id={`price-${row.key}-currency`}
                     options={currencies}
                     value={row.currency}
                     disabled={readOnly}
-                    onValueChange={(value) =>
-                      set({ prices: draft.prices.map((item) => (item.key === row.key ? { ...item, currency: value } : item)) })
-                    }
+                    onValueChange={(value) => set({ prices: draft.prices.map((item) => (item.key === row.key ? { ...item, currency: value } : item)) })}
                   />
                 </Field>
-                <Field id={`price-${row.key}-q`} label="Quarterly" optional>
+                <Field id={`price-${row.key}-period`} label="Period">
+                  <SearchableSelect
+                    id={`price-${row.key}-period`}
+                    options={PERIOD_OPTIONS}
+                    value={row.period}
+                    disabled={readOnly}
+                    onValueChange={(value) => set({ prices: draft.prices.map((item) => (item.key === row.key ? { ...item, period: (value || "MONTHLY") as SubscriptionPeriod } : item)) })}
+                  />
+                </Field>
+                <Field id={`price-${row.key}-amount`} label={draft.unitLabel.trim() ? `Price per ${draft.unitLabel.trim()}` : "Price"}>
                   <Input
-                    id={`price-${row.key}-q`}
+                    id={`price-${row.key}-amount`}
                     inputMode="decimal"
                     placeholder="30.00"
-                    value={row.quarterly}
+                    value={row.amount}
                     disabled={readOnly}
-                    onChange={(event) =>
-                      set({ prices: draft.prices.map((item) => (item.key === row.key ? { ...item, quarterly: event.target.value } : item)) })
-                    }
+                    onChange={(event) => set({ prices: draft.prices.map((item) => (item.key === row.key ? { ...item, amount: event.target.value } : item)) })}
                   />
                 </Field>
-                <Field id={`price-${row.key}-fq`} label="Founding quarterly" optional>
+                <Field id={`price-${row.key}-founding`} label="Founding price" optional>
                   <Input
-                    id={`price-${row.key}-fq`}
+                    id={`price-${row.key}-founding`}
                     inputMode="decimal"
-                    placeholder="199.00"
-                    value={row.foundingQuarterly}
+                    value={row.founding}
                     disabled={readOnly}
-                    onChange={(event) =>
-                      set({ prices: draft.prices.map((item) => (item.key === row.key ? { ...item, foundingQuarterly: event.target.value } : item)) })
-                    }
-                  />
-                </Field>
-                <Field id={`price-${row.key}-y`} label="Yearly" optional>
-                  <Input
-                    id={`price-${row.key}-y`}
-                    inputMode="decimal"
-                    placeholder="100.00"
-                    value={row.yearly}
-                    disabled={readOnly}
-                    onChange={(event) =>
-                      set({ prices: draft.prices.map((item) => (item.key === row.key ? { ...item, yearly: event.target.value } : item)) })
-                    }
-                  />
-                </Field>
-                <Field id={`price-${row.key}-fy`} label="Founding yearly" optional>
-                  <Input
-                    id={`price-${row.key}-fy`}
-                    inputMode="decimal"
-                    placeholder="759.00"
-                    value={row.foundingYearly}
-                    disabled={readOnly}
-                    onChange={(event) =>
-                      set({ prices: draft.prices.map((item) => (item.key === row.key ? { ...item, foundingYearly: event.target.value } : item)) })
-                    }
+                    onChange={(event) => set({ prices: draft.prices.map((item) => (item.key === row.key ? { ...item, founding: event.target.value } : item)) })}
                   />
                 </Field>
                 {!readOnly && draft.prices.length > 1 && (
                   <Button variant="ghost" onClick={() => set({ prices: draft.prices.filter((item) => item.key !== row.key) })}>
                     <Trash2 className="size-4" aria-hidden="true" />
-                    Remove<span className="sr-only"> price row {index + 1} ({row.currency || "no currency"})</span>
+                    Remove<span className="sr-only"> price {index + 1} ({row.currency || "no currency"}, {periodWithLength(row.period)})</span>
                   </Button>
                 )}
               </li>
             ))}
           </ul>
           {!readOnly && (
-            <Button
-              variant="secondary"
-              className="mt-3"
-              onClick={() => set({ prices: [...draft.prices, { key: rowKey(), currency: "", quarterly: "", yearly: "", foundingQuarterly: "", foundingYearly: "" }] })}
-            >
+            <Button variant="secondary" className="mt-3" onClick={() => set({ prices: [...draft.prices, newPrice(draft.prices.at(-1)?.currency ?? "USD")] })}>
               <Plus className="size-4" aria-hidden="true" />
-              Add a currency
+              Add a price
             </Button>
           )}
           <GroupError id="plan-prices" error={errors.prices} />

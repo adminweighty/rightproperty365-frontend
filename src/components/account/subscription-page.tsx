@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Field, fieldDescribedBy } from "@/components/ui/field";
+import { Field, fieldDescribedBy, Input } from "@/components/ui/field";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import type { ApiFailure } from "@/lib/api/http";
 import {
@@ -34,16 +34,27 @@ import {
   fieldText,
   formatAmount,
   formatDay,
-  PERIOD_LENGTH,
+  PERIODS as ALL_PERIODS,
   periodLabel,
+  periodWithLength,
+  PLAN_CATEGORIES,
+  planCategory,
+  quantityProblem,
   subscriptionStatus,
+  totalAmount,
+  unitRange,
+  unitsText,
 } from "@/lib/subscriptions";
 import { canPayOnline } from "@/lib/online-payment";
 import { currentMarketZone } from "@/lib/display-zone";
 
 type CountryOption = { value: string; label: string };
 
-const PERIODS: SubscriptionPeriod[] = ["QUARTERLY", "YEARLY"];
+const PERIODS: readonly SubscriptionPeriod[] = ALL_PERIODS;
+
+/** The periods a renewal can be asked for: the rolling 1, 2 or 3 months, or the same period again. */
+const ROLLING: SubscriptionPeriod[] = ["MONTHLY", "TWO_MONTHS", "QUARTERLY"];
+const renewalPeriods = (current: SubscriptionPeriod, rolling: boolean): SubscriptionPeriod[] => (rolling && ROLLING.includes(current) ? ROLLING : [current]);
 
 const PAY_WORDS =
   "Pay by bank transfer or the method on the invoice, quoting the invoice number. We activate it when your payment arrives.";
@@ -100,7 +111,7 @@ function InvoiceDetails({ subscription, onReload }: { subscription: Subscription
         items={[
           ["Invoice number", subscription.invoice_number],
           ["Amount to pay", formatAmount(subscription.amount, subscription.currency_code)],
-          ["Plan", `${subscription.plan_name}, ${periodLabel(subscription.period)} (${PERIOD_LENGTH[subscription.period] ?? ""})`],
+          ["For", `${planWithQuantity(subscription)}, ${periodWithLength(subscription.period)}`],
           ["Requested", formatDay(subscription.created_at, currentMarketZone())],
         ]}
       />
@@ -141,15 +152,21 @@ function priceOf(plan: SubscriptionPlan, period: SubscriptionPeriod, currency: s
   return plan.prices.find((price) => price.period === period && (!currency || price.currency_code === currency));
 }
 
-/** The plans one subscriber may take, with the request for one. */
+/** "Independent Starter, 3 properties": the plan with the quantity invoiced, when it has one. */
+function planWithQuantity(sub: Subscription) {
+  return sub.unit_label ? `${sub.plan_name}, ${unitsText(sub.unit_label, sub.quantity ?? 1)}` : sub.plan_name;
+}
+
+/** The plans one subscriber may take, by category, with the request for one. */
 function Plans({
   entry,
-  canRequest,
+  blocked,
   countries,
   onRequested,
 }: {
   entry: MySubscriber;
-  canRequest: boolean;
+  /** Why the plan cannot be requested now, or null. */
+  blocked: (plan: SubscriptionPlan) => string | null;
   countries: CountryOption[];
   onRequested: (subscription: Subscription, paymentNote: string) => void;
 }) {
@@ -163,7 +180,9 @@ function Plans({
   const load = useCallback(() => listMyPlans(market || undefined), [market]);
   const { state, reload } = useApi(load);
   const [periods, setPeriods] = useState<Record<string, SubscriptionPeriod>>({});
-  const [asking, setAsking] = useState<{ plan: SubscriptionPlan; period: SubscriptionPeriod } | null>(null);
+  const [quantities, setQuantities] = useState<Record<string, string>>({});
+  const [quantityErrors, setQuantityErrors] = useState<Record<string, string | undefined>>({});
+  const [asking, setAsking] = useState<{ plan: SubscriptionPlan; period: SubscriptionPeriod; quantity: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [marketError, setMarketError] = useState<string | undefined>();
@@ -176,6 +195,7 @@ function Plans({
     const answer = await requestSubscription({
       plan_id: asking.plan.id,
       period: asking.period,
+      ...(asking.plan.unit_label ? { quantity: asking.quantity } : {}),
       ...(individual ? (market ? { market_code: market } : {}) : { organisation_id: subscriber.id }),
     });
     setBusy(false);
@@ -194,14 +214,33 @@ function Plans({
   }
 
   const data = state.status === "ready" ? state.data : null;
-  const plans = data?.plans.filter((plan) => plan.subscriber_kind === subscriber.kind) ?? [];
+  // A plan for "a person or an organisation" is offered to both.
+  const plans = data?.plans.filter((plan) => plan.subscriber_kind === subscriber.kind || plan.subscriber_kind === "ANY") ?? [];
   const currency = data?.currency_code ?? null;
+  const groups = PLAN_CATEGORIES.map((category) => ({ category, plans: plans.filter((plan) => planCategory(plan) === category.code) })).filter(
+    (group) => group.plans.length > 0,
+  );
+
+  function ask(plan: SubscriptionPlan, period: SubscriptionPeriod) {
+    const quantity = plan.unit_label ? Number((quantities[plan.id] ?? String(plan.min_units ?? 1)).trim()) : 1;
+    const problem = quantityProblem(plan, quantity);
+    setQuantityErrors((current) => ({ ...current, [plan.id]: problem ?? undefined }));
+    if (problem) {
+      document.getElementById(`${prefix}-${plan.id}-quantity`)?.focus();
+      return;
+    }
+    setError(undefined);
+    setAsking({ plan, period, quantity });
+  }
 
   return (
     <section aria-labelledby={`${prefix}-title`} className="mt-8">
       <h3 id={`${prefix}-title`} className="font-sans text-lg font-semibold tracking-normal">
-        Plans
+        What you can ask for
       </h3>
+      <p className="mt-1 text-sm text-muted">
+        Ask for what you need and we send an invoice. It starts once our team has confirmed your payment. Nothing is charged automatically.
+      </p>
       {individual && !subscriber.market_code && (
         <Field
           id={`${prefix}-market`}
@@ -227,100 +266,111 @@ function Plans({
           />
         </Field>
       )}
-      {!canRequest && (
-        <p className="mt-2 text-sm text-muted">
-          You already have a subscription or a request here. You can take a new plan when it ends, or renew it when renewal opens.
-        </p>
-      )}
       <div className="mt-4">
         {state.status === "loading" && <LoadingBlock label="Loading the plans" rows={2} />}
         {state.status === "error" && <LoadError failure={state.failure} onRetry={reload} />}
         {data && plans.length === 0 && (
-          <EmptyState title="No plans to show">
-            {market
-              ? "There are no plans for your approved roles in this country yet."
-              : "Plans are for approved professional roles."}{" "}
-            If your application is still being checked, <Link href="/onboarding" className="font-medium text-primary-ink hover:underline">complete your profile</Link> first.
+          <EmptyState title="Nothing to show">
+            {market ? "There is nothing for your approved roles in this country yet." : "There is nothing for your approved roles yet."} If your
+            application is still being checked, <Link href="/onboarding" className="font-medium text-primary-ink hover:underline">complete your profile</Link> first.
           </EmptyState>
         )}
-        {data && plans.length > 0 && (
-          <ul className="grid gap-4 md:grid-cols-2">
-            {plans.map((plan) => {
-              const available = PERIODS.filter((period) => priceOf(plan, period, currency));
-              const period = periods[plan.id] && available.includes(periods[plan.id]) ? periods[plan.id] : available[0];
-              const listings = plan.features.find((feature) => feature.code === "MAX_ACTIVE_LISTINGS");
-              return (
-                <li key={plan.id}>
-                  <Card className="flex h-full flex-col">
-                    <h4 className="font-sans text-lg font-semibold tracking-normal">{plan.name}</h4>
-                    {plan.description && <p className="mt-1 text-sm leading-relaxed text-muted">{plan.description}</p>}
-                    <ul className="mt-3 space-y-1 text-sm text-ink">
-                      {listings && (
-                        <li>
-                          {FEATURE_LABELS.MAX_ACTIVE_LISTINGS}: {listings.limit === null ? "Unlimited" : listings.limit}
-                        </li>
-                      )}
-                      {plan.features
-                        .filter((feature) => feature.code !== "MAX_ACTIVE_LISTINGS")
-                        .map((feature) => (
-                          <li key={feature.code}>
-                            {feature.label ?? FEATURE_LABELS[feature.code] ?? feature.code}: {feature.limit === null ? "Unlimited" : feature.limit}
-                          </li>
+        {groups.map(({ category, plans: list }) => (
+          <section key={category.code} aria-labelledby={`${prefix}-${category.code}`} className="mt-6 first:mt-0">
+            <h4 id={`${prefix}-${category.code}`} className="font-sans text-base font-semibold tracking-normal">
+              {category.label}
+            </h4>
+            <p className="mt-1 text-sm text-muted">{category.intro}</p>
+            <ul className="mt-3 grid gap-4 md:grid-cols-2">
+              {list.map((plan) => {
+                const available = PERIODS.filter((period) => priceOf(plan, period, currency));
+                const period = periods[plan.id] && available.includes(periods[plan.id]) ? periods[plan.id] : available[0];
+                const why = blocked(plan);
+                const range = unitRange(plan);
+                const quantityId = `${prefix}-${plan.id}-quantity`;
+                const quantityError = quantityErrors[plan.id];
+                return (
+                  <li key={plan.id}>
+                    <Card className="flex h-full flex-col">
+                      <h5 className="font-sans text-lg font-semibold tracking-normal">{plan.name}</h5>
+                      {range && <p className="text-sm font-medium text-ink">{range}</p>}
+                      {plan.description && <p className="mt-1 text-sm leading-relaxed text-muted">{plan.description}</p>}
+                      {plan.offer_ends_on && <p className="mt-2 text-sm text-ink">Register by {formatDay(plan.offer_ends_on)}.</p>}
+                      <ul className="mt-3 space-y-1 text-sm text-ink">
+                        {plan.features
+                          .filter((feature) => !(plan.unit_label && feature.code === "MAX_ACTIVE_LISTINGS"))
+                          .map((feature) => (
+                            <li key={feature.code}>
+                              {feature.label ?? FEATURE_LABELS[feature.code] ?? feature.code}: {feature.limit === null ? "Unlimited" : feature.limit}
+                            </li>
+                          ))}
+                        {plan.benefits.map((benefit) => (
+                          <li key={benefit}>{benefit}</li>
                         ))}
-                      {plan.benefits.map((benefit) => (
-                        <li key={benefit}>{benefit}</li>
-                      ))}
-                    </ul>
-                    <dl className="mt-4 grid grid-cols-2 gap-3">
-                      {PERIODS.map((item) => {
-                        const prices = currency ? [priceOf(plan, item, currency)].filter(Boolean) : plan.prices.filter((price) => price.period === item);
-                        return (
-                          <div key={item} className="rounded-md border border-line p-3">
-                            <dt className="text-sm text-muted">{periodLabel(item)}</dt>
-                            <dd className="font-semibold tabular-nums text-ink">
-                              {prices.length === 0
-                                ? "Not offered"
-                                : prices.map((price) => (
-                                    <span key={price!.currency_code} className="block">
-                                      {formatAmount(price!.amount, price!.currency_code)}
-                                      {price!.founding_amount && (
-                                        <span className="block text-xs font-normal text-muted">Founding price {formatAmount(price!.founding_amount, price!.currency_code)}, while places last</span>
-                                      )}
-                                    </span>
-                                  ))}
-                            </dd>
-                          </div>
-                        );
-                      })}
-                    </dl>
-                    {canRequest && available.length > 0 && (individual ? Boolean(market) : true) && (
-                      <div className="mt-auto flex flex-col gap-3 pt-4 sm:flex-row sm:items-end">
-                        <PeriodSelect
-                          id={`${prefix}-${plan.id}-period`}
-                          label="Period"
-                          periods={available.map((value) => ({ value, label: periodLabel(value) }))}
-                          value={period}
-                          onChange={(value) => setPeriods((current) => ({ ...current, [plan.id]: value }))}
-                        />
-                        <Button
-                          onClick={() => {
-                            setError(undefined);
-                            setAsking({ plan, period });
-                          }}
-                        >
-                          Request this plan<span className="sr-only">: {plan.name}</span>
-                        </Button>
-                      </div>
-                    )}
-                    {canRequest && individual && !market && (
-                      <p className="mt-auto pt-4 text-sm text-muted">Choose the country you will pay in to request this plan.</p>
-                    )}
-                  </Card>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                      </ul>
+                      <dl className="mt-4 grid grid-cols-2 gap-3">
+                        {available.map((item) => {
+                          const prices = currency ? [priceOf(plan, item, currency)].filter(Boolean) : plan.prices.filter((price) => price.period === item);
+                          return (
+                            <div key={item} className="rounded-md border border-line p-3">
+                              <dt className="text-sm text-muted">{periodWithLength(item)}</dt>
+                              <dd className="font-semibold tabular-nums text-ink">
+                                {prices.map((price) => (
+                                  <span key={price!.currency_code} className="block">
+                                    {formatAmount(price!.amount, price!.currency_code)}
+                                    {plan.unit_label && <span className="font-normal text-muted"> per {plan.unit_label}</span>}
+                                    {price!.founding_amount && (
+                                      <span className="block text-xs font-normal text-muted">Founding price {formatAmount(price!.founding_amount, price!.currency_code)}, while places last</span>
+                                    )}
+                                  </span>
+                                ))}
+                              </dd>
+                            </div>
+                          );
+                        })}
+                      </dl>
+                      {available.length === 0 && <p className="mt-4 text-sm text-muted">No price in this country&apos;s currency yet.</p>}
+                      {why && <p className="mt-auto pt-4 text-sm text-muted">{why}</p>}
+                      {!why && available.length > 0 && (individual ? Boolean(market) : true) && (
+                        <div className="mt-auto flex flex-col gap-3 pt-4 sm:flex-row sm:flex-wrap sm:items-end">
+                          {plan.unit_label && (
+                            <Field id={quantityId} label={`How many ${unitsText(plan.unit_label, 2).slice(2)}`} error={quantityError} className="w-full sm:w-40">
+                              <Input
+                                id={quantityId}
+                                inputMode="numeric"
+                                value={quantities[plan.id] ?? String(plan.min_units ?? 1)}
+                                aria-invalid={Boolean(quantityError)}
+                                aria-describedby={fieldDescribedBy(quantityId, { error: quantityError })}
+                                onChange={(event) => {
+                                  const value = event.target.value;
+                                  setQuantities((current) => ({ ...current, [plan.id]: value }));
+                                  setQuantityErrors((current) => ({ ...current, [plan.id]: undefined }));
+                                }}
+                              />
+                            </Field>
+                          )}
+                          {available.length > 1 && (
+                            <PeriodSelect
+                              id={`${prefix}-${plan.id}-period`}
+                              label="Period"
+                              periods={available.map((value) => ({ value, label: periodWithLength(value) }))}
+                              value={period}
+                              onChange={(value) => setPeriods((current) => ({ ...current, [plan.id]: value }))}
+                            />
+                          )}
+                          <Button onClick={() => ask(plan, period)}>
+                            Request this<span className="sr-only">: {plan.name}</span>
+                          </Button>
+                        </div>
+                      )}
+                      {!why && individual && !market && <p className="mt-auto pt-4 text-sm text-muted">Choose the country you will pay in to request this.</p>}
+                    </Card>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
         {data?.payment_note && plans.length > 0 && <p className="mt-4 text-sm leading-relaxed text-muted">{data.payment_note}</p>}
       </div>
 
@@ -337,12 +387,14 @@ function Plans({
       >
         {asking && (
           <p>
-            {periodLabel(asking.period)} ({PERIOD_LENGTH[asking.period]})
+            {asking.plan.unit_label ? `${unitsText(asking.plan.unit_label, asking.quantity)}, ` : ""}
+            {periodWithLength(asking.period)}
             {(() => {
               const price = priceOf(asking.plan, asking.period, currency);
-              return price ? ` for ${formatAmount(price.amount, price.currency_code)}` : "";
+              const total = price ? totalAmount(price.amount, asking.quantity) : null;
+              return price && total ? `: ${formatAmount(total, price.currency_code)} in all` : "";
             })()}
-            . We email you an invoice. Nothing is charged now: the plan starts when we receive your payment.
+            . We email you an invoice. Nothing is charged now: it starts when our team has confirmed your payment.
           </p>
         )}
       </ConfirmDialog>
@@ -360,15 +412,19 @@ function Subscriber({
   onReload: () => void;
 }) {
   const { subscriber, current, upcoming, pending, usage, history } = entry;
+  const extras = entry.extras ?? [];
   const prefix = `sub-${subscriber.id}`;
   const [notice, setNotice] = useState<Notice | null>(null);
   const [created, setCreated] = useState<{ subscription: Subscription; note: string } | null>(null);
-  const [withdrawing, setWithdrawing] = useState(false);
-  const [renewing, setRenewing] = useState(false);
+  // The request being withdrawn, and the subscription being renewed (the listing plan or an extra).
+  const [withdrawing, setWithdrawing] = useState<Subscription | null>(null);
+  const [renewing, setRenewing] = useState<Subscription | null>(null);
   const [renewPeriod, setRenewPeriod] = useState<SubscriptionPeriod>(current?.period ?? "QUARTERLY");
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState<string | undefined>();
   const result = useRef<HTMLDivElement>(null);
+  // When the page was opened: enough to tell whether a renewal has opened.
+  const [now] = useState(() => Date.now());
 
   function show(next: Notice) {
     setNotice(next);
@@ -376,15 +432,16 @@ function Subscriber({
   }
 
   async function withdraw() {
-    if (!pending) return;
+    const target = withdrawing;
+    if (!target) return;
     setBusy(true);
     setDialogError(undefined);
-    const answer = await cancelMySubscription(pending.id);
+    const answer = await cancelMySubscription(target.id);
     setBusy(false);
     if (answer.ok || answer.failure.status === 409) {
-      setWithdrawing(false);
+      setWithdrawing(null);
       setCreated(null);
-      show(answer.ok ? { tone: "success", text: `Request ${pending.invoice_number} was withdrawn. Do not pay that invoice.` } : failureNotice(answer.failure));
+      show(answer.ok ? { tone: "success", text: `Request ${target.invoice_number} was withdrawn. Do not pay that invoice.` } : failureNotice(answer.failure));
       onReload();
       return;
     }
@@ -392,20 +449,21 @@ function Subscriber({
   }
 
   async function renew() {
-    if (!current) return;
+    const target = renewing;
+    if (!target) return;
     setBusy(true);
     setDialogError(undefined);
-    const answer = await renewMySubscription(current.id, renewPeriod);
+    const answer = await renewMySubscription(target.id, target.id === current?.id ? renewPeriod : target.period);
     setBusy(false);
     if (answer.ok) {
-      setRenewing(false);
+      setRenewing(null);
       setCreated({ subscription: answer.data.subscription, note: "" });
       requestAnimationFrame(() => result.current?.focus());
       onReload();
       return;
     }
     if (answer.failure.status === 409) {
-      setRenewing(false);
+      setRenewing(null);
       show(failureNotice(answer.failure));
       onReload();
       return;
@@ -413,8 +471,18 @@ function Subscriber({
     setDialogError(failureNotice(answer.failure).text);
   }
 
-  const canRequest = !current && !pending && !upcoming;
-  const title = subscriber.kind === "INDIVIDUAL" ? "Your own subscription" : subscriber.name;
+  // One listing plan at a time; anything else can be asked for beside it, once per request waiting.
+  const blocked = (plan: SubscriptionPlan): string | null => {
+    const category = planCategory(plan);
+    if (category === "LISTINGS") {
+      return current || pending || upcoming ? "You already have a listing plan or a request for one. Take another when it ends, or renew it." : null;
+    }
+    const mine = extras.filter((item) => item.plan_id === plan.id);
+    if (mine.some((item) => item.status === "PENDING_PAYMENT")) return "A request for this is waiting for your payment.";
+    if ((category === "DIRECTORY" || category === "SEEKER") && mine.some((item) => item.status === "ACTIVE")) return "You already have this. Renew it above.";
+    return null;
+  };
+  const title = subscriber.kind === "INDIVIDUAL" ? "For you" : subscriber.name;
 
   return (
     <section aria-labelledby={`${prefix}-title`}>
@@ -453,7 +521,8 @@ function Subscriber({
             </p>
             <Facts
               items={[
-                ["Period", `${periodLabel(current.period)} (${PERIOD_LENGTH[current.period] ?? ""})`],
+                ...(current.unit_label ? ([["Paid for", unitsText(current.unit_label, current.quantity ?? 1)]] as [string, string][]) : []),
+                ["Period", periodWithLength(current.period)],
                 ["Dates", periodDates(current)],
                 ["Amount paid", formatAmount(current.payment?.amount ?? current.amount, current.currency_code)],
                 ["Invoice number", current.invoice_number],
@@ -462,7 +531,7 @@ function Subscriber({
             {hasOnlinePayments(current) && <PaymentHistory key={current.updated_at} subscription={current} />}
           </div>
         ) : (
-          <p className="mt-2 text-muted">No subscription is in force.</p>
+          <p className="mt-2 text-muted">No listing plan is in force.</p>
         )}
         <p className="mt-4 text-sm text-ink">
           <span className="font-medium">Listings: </span>
@@ -494,7 +563,7 @@ function Subscriber({
               className="mt-4"
               onClick={() => {
                 setDialogError(undefined);
-                setWithdrawing(true);
+                setWithdrawing(pending);
               }}
             >
               Withdraw this request
@@ -513,14 +582,14 @@ function Subscriber({
               <PeriodSelect
                 id={`${prefix}-renew-period`}
                 label="Next period"
-                periods={PERIODS.map((value) => ({ value, label: `${periodLabel(value)} (${PERIOD_LENGTH[value]})` }))}
+                periods={renewalPeriods(current.period, Boolean(current.unit_label)).map((value) => ({ value, label: periodWithLength(value) }))}
                 value={renewPeriod}
                 onChange={setRenewPeriod}
               />
               <Button
                 onClick={() => {
                   setDialogError(undefined);
-                  setRenewing(true);
+                  setRenewing(current);
                 }}
               >
                 Renew
@@ -532,9 +601,63 @@ function Subscriber({
           <p className="mt-4 text-sm text-muted">You can renew from {formatDay(current.renewal_opens_at, currentMarketZone())}. Nothing renews by itself.</p>
         )}
 
+        {extras.length > 0 && (
+          <section aria-labelledby={`${prefix}-extras`} className="mt-8">
+            <h3 id={`${prefix}-extras`} className="font-sans text-lg font-semibold tracking-normal">
+              Also on your account
+            </h3>
+            <p className="mt-1 text-sm text-muted">Profiles, checks and add-ons beside your listing plan. Our team delivers each once its payment is confirmed.</p>
+            <ul className="mt-3 space-y-4">
+              {extras.map((item) => {
+                const waiting = item.status === "PENDING_PAYMENT";
+                const renewable = !waiting && (item.category === "DIRECTORY" || item.category === "SEEKER") && Boolean(item.renewal_opens_at) && Date.parse(item.renewal_opens_at!) <= now && !extras.some((other) => other.plan_id === item.plan_id && other.id !== item.id);
+                return (
+                  <li key={item.id} className={`rounded-md p-4 ${waiting ? "border-2 border-warning" : "border border-line"}`}>
+                    <p className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-ink">{planWithQuantity(item)}</span>
+                      <StatusBadge subscription={item} />
+                    </p>
+                    {waiting ? (
+                      <>
+                        <InvoiceDetails subscription={item} onReload={onReload} />
+                        <Button
+                          variant="secondary"
+                          className="mt-4"
+                          onClick={() => {
+                            setDialogError(undefined);
+                            setWithdrawing(item);
+                          }}
+                        >
+                          Withdraw this request<span className="sr-only">: {item.plan_name}</span>
+                        </Button>
+                      </>
+                    ) : (
+                      <p className="mt-1 text-sm text-muted">
+                        {periodWithLength(item.period)} · {formatAmount(item.payment?.amount ?? item.amount, item.currency_code)} · {periodDates(item)}
+                      </p>
+                    )}
+                    {renewable && (
+                      <Button
+                        variant="secondary"
+                        className="mt-3"
+                        onClick={() => {
+                          setDialogError(undefined);
+                          setRenewing(item);
+                        }}
+                      >
+                        Renew<span className="sr-only">: {item.plan_name}</span>
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
         <Plans
           entry={entry}
-          canRequest={canRequest}
+          blocked={blocked}
           countries={countries}
           onRequested={(subscription, note) => {
             setNotice(null);
@@ -558,6 +681,7 @@ function Subscriber({
                     <span className="text-muted">{item.invoice_number}</span>
                   </p>
                   <p className="mt-1 text-muted">
+                    {item.unit_label ? `${unitsText(item.unit_label, item.quantity ?? 1)} · ` : ""}
                     {periodLabel(item.period)} · {formatAmount(item.amount, item.currency_code)} · {periodDates(item)}
                   </p>
                   {item.rejection_reason && <p className="mt-1 text-ink">Reason: {item.rejection_reason}</p>}
@@ -584,34 +708,34 @@ function Subscriber({
       </Card>
 
       <ConfirmDialog
-        open={withdrawing}
+        open={withdrawing !== null}
         title="Withdraw this request?"
         confirmLabel="Yes, withdraw it"
         busyLabel="Withdrawing…"
         busy={busy}
         error={dialogError}
-        onCancel={() => setWithdrawing(false)}
+        onCancel={() => setWithdrawing(null)}
         onConfirm={() => void withdraw()}
       >
         <p>
-          Invoice {pending?.invoice_number} will no longer be valid. Do not pay it. If you already paid, tell us and we refund you as the
+          Invoice {withdrawing?.invoice_number} will no longer be valid. Do not pay it. If you already paid, tell us and we refund you as the
           Refund Policy says.
         </p>
       </ConfirmDialog>
       <ConfirmDialog
-        open={renewing}
+        open={renewing !== null}
         title="Renew for another period?"
         confirmLabel="Yes, send me the invoice"
         busyLabel="Requesting…"
         tone="primary"
         busy={busy}
         error={dialogError}
-        onCancel={() => setRenewing(false)}
+        onCancel={() => setRenewing(null)}
         onConfirm={() => void renew()}
       >
         <p>
-          {current?.plan_name}, {periodLabel(renewPeriod)} ({PERIOD_LENGTH[renewPeriod]}). We email you an invoice. Nothing is charged
-          now.
+          {renewing ? planWithQuantity(renewing) : ""}, {periodWithLength(renewing && renewing.id !== current?.id ? renewing.period : renewPeriod)}. We email
+          you an invoice. Nothing is charged now.
         </p>
       </ConfirmDialog>
     </section>
@@ -626,11 +750,11 @@ function Body({ countries }: { countries: CountryOption[] }) {
   return (
     <>
       <BackLink href="/account">Your account</BackLink>
-      <h1 className="mt-1 text-4xl">Subscription</h1>
+      <h1 className="mt-1 text-4xl">Plans and fees</h1>
       <p className="mt-2 max-w-2xl leading-relaxed text-muted">
         {online
-          ? "Plans for people who list or manage property. Each period is invoiced. Pay it online, or by bank transfer or the method on the invoice. It activates once the payment is confirmed. Nothing is charged automatically. See the "
-          : "Plans for people who list or manage property. Each period is invoiced and paid outside the site, by bank transfer or the method on the invoice. We activate it when your payment arrives. Nothing is charged automatically. See the "}
+          ? "Listing plans, directory profiles, checks and add-ons. Each is invoiced. Pay it online, or by bank transfer or the method on the invoice. It starts once the payment is confirmed. Nothing is charged automatically. See the "
+          : "Listing plans, directory profiles, checks and add-ons. Each is invoiced and paid outside the site, by bank transfer or the method on the invoice. It starts once our team has confirmed your payment. Nothing is charged automatically. See the "}
         <Link href="/legal/refund-policy" className="font-medium text-primary-ink hover:underline">
           Refund Policy
         </Link>
@@ -643,8 +767,8 @@ function Body({ countries }: { countries: CountryOption[] }) {
         {state.status === "error" && <LoadError failure={state.failure} onRetry={reload} />}
         {state.status === "loading" && !data && <LoadingBlock label="Loading your subscriptions" rows={2} />}
         {data && data.subscribers.length === 0 && (
-          <EmptyState title="Nothing to subscribe to yet" action={<ButtonLink href="/onboarding" variant="secondary">Complete your profile</ButtonLink>}>
-            Plans are for approved professional roles.
+          <EmptyState title="Nothing to ask for yet" action={<ButtonLink href="/onboarding" variant="secondary">Complete your profile</ButtonLink>}>
+            What is offered depends on your approved roles.
           </EmptyState>
         )}
         {data?.subscribers.map((entry) => (

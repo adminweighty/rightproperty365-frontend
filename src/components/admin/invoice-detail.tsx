@@ -32,7 +32,7 @@ import {
 } from "@/lib/api/invoices";
 import type { SubscriptionPeriod } from "@/lib/api/subscriptions";
 import { actionLabel, eventLabel, invoiceErrorText, OFFLINE_METHODS, todayIso } from "@/lib/invoices";
-import { formatAmount, periodLabel } from "@/lib/subscriptions";
+import { formatAmount, periodLabel, PERIODS } from "@/lib/subscriptions";
 
 const PATH = "/admin/invoices";
 
@@ -81,7 +81,7 @@ function DraftEditor({ invoice, onSaved }: { invoice: AdminInvoice; onSaved: (in
           id="draft-period"
           value={period}
           onValueChange={(value) => setPeriod(value as SubscriptionPeriod)}
-          options={(["QUARTERLY", "YEARLY"] as const).map((value) => ({ value, label: periodLabel(value) }))}
+          options={PERIODS.map((value) => ({ value, label: periodLabel(value) }))}
         />
       </Field>
       <Field id="draft-due" label="Due date" error={errors.due_on}>

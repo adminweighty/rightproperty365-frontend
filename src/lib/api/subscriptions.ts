@@ -2,9 +2,14 @@ import { apiFetch } from "@/lib/api/http";
 
 /*
  * Subscriptions (API 0.25.0). Asking for a plan creates a PENDING_PAYMENT
- * subscription with an invoice number; it is paid by bank transfer and a
- * finance administrator records the payment, which makes it ACTIVE for 3
- * months (QUARTERLY) or a year (YEARLY).
+ * subscription with an invoice number; it is paid by bank transfer and an
+ * administrator records the payment, which makes it ACTIVE for its period.
+ *
+ * The fees schedule (API 0.70.0): every line is a plan with a `category`.
+ * A plan with a `unit_label` is priced per unit and requested with a
+ * `quantity`; the invoice is the price times it. A subscriber holds one
+ * LISTINGS plan at a time (`current`, `upcoming`, `pending`); plans of the
+ * other categories are held beside it (`extras`).
  *
  * Online payment (API 0.42.0) is offered only when the server has a payment
  * gateway (`online_payment_available`, `online_payment.enabled`). It is off
@@ -13,9 +18,12 @@ import { apiFetch } from "@/lib/api/http";
  * subscription; the web app never does.
  */
 
-export type SubscriptionPeriod = "QUARTERLY" | "YEARLY";
+export type SubscriptionPeriod = "ONE_OFF" | "WEEKLY" | "FORTNIGHTLY" | "MONTHLY" | "TWO_MONTHS" | "QUARTERLY" | "YEARLY";
+export type PlanCategory = "LISTINGS" | "HOSTING" | "DIRECTORY" | "SEEKER" | "CHECK" | "ADDON";
 export type SubscriptionStatus = "PENDING_PAYMENT" | "ACTIVE" | "EXPIRED" | "REJECTED" | "CANCELLED";
 export type SubscriberKind = "INDIVIDUAL" | "ORGANISATION";
+/** A plan may also be ANY (API 0.70.0): for the person, or for an organisation they own. */
+export type PlanSubscriberKind = SubscriberKind | "ANY";
 export type PlanStatus = "ACTIVE" | "RETIRED";
 export type FeatureCode = "MAX_ACTIVE_LISTINGS" | "MAX_FEATURED_LISTINGS" | "MAX_TEAM_MEMBERS";
 
@@ -39,7 +47,18 @@ export type SubscriptionPlan = {
   id: string;
   name: string;
   description: string;
-  subscriber_kind: SubscriberKind;
+  subscriber_kind: PlanSubscriberKind;
+  /** API 0.70.0. Absent from an older API: then a LISTINGS plan with a flat price. */
+  code?: string | null;
+  category?: PlanCategory;
+  category_label?: string;
+  /** What the price is per ("property"); null for a flat price. */
+  unit_label?: string | null;
+  min_units?: number;
+  /** null: no upper limit. */
+  max_units?: number | null;
+  /** YYYY-MM-DD: the last day the plan can be taken. */
+  offer_ends_on?: string | null;
   eligible_roles: string[];
   features: PlanFeature[];
   benefits: string[];
@@ -56,7 +75,13 @@ export type SubscriptionPlan = {
 export type SubscriptionPlanInput = {
   name?: string;
   description?: string;
-  subscriber_kind?: SubscriberKind;
+  subscriber_kind?: PlanSubscriberKind;
+  /** API 0.70.0. `unit_label` "" is a flat price; `max_units` 0 no upper limit; `offer_ends_on` "" none. */
+  category?: PlanCategory;
+  unit_label?: string;
+  min_units?: number;
+  max_units?: number;
+  offer_ends_on?: string;
   eligible_roles?: string[];
   features?: { code: string; limit: number | null }[];
   benefits?: string[];
@@ -85,6 +110,10 @@ export type Subscription = {
   plan_name: string;
   /** Invoiced at the founding price (API 0.63.0). */
   founding?: boolean;
+  /** API 0.70.0: units invoiced (1 for a flat price), what a unit is, and the plan's category. */
+  quantity?: number;
+  unit_label?: string | null;
+  category?: PlanCategory;
   period: SubscriptionPeriod;
   /** As of the answer: an ACTIVE one past its end is EXPIRED. ACTIVE with a future `starts_at` is a paid renewal. */
   status: SubscriptionStatus;
@@ -146,6 +175,8 @@ export type MySubscriber = {
   can_renew: boolean;
   usage: SubscriptionUsage;
   history: Subscription[];
+  /** API 0.70.0: subscriptions outside the listing plans that wait for payment, run or start later. */
+  extras?: Subscription[];
 };
 
 export type AvailablePlans = {
@@ -236,6 +267,8 @@ export const requestSubscription = (input: {
   period: SubscriptionPeriod;
   market_code?: string;
   organisation_id?: string;
+  /** API 0.70.0: for a plan priced per unit. */
+  quantity?: number;
 }) => apiFetch<Envelope>("/v1/me/subscriptions", { method: "POST", body: input });
 
 /**
@@ -259,6 +292,17 @@ export const cancelMySubscription = (id: string) =>
 /** From 30 days before the end: the next period's invoice. 409 `RENEWAL_NOT_OPEN`. */
 export const renewMySubscription = (id: string, period?: SubscriptionPeriod) =>
   apiFetch<Envelope>(`/v1/me/subscriptions/${id}/renew`, { method: "POST", body: period ? { period } : {} });
+
+/** What `adminLoadFeeSchedule` did (API 0.70.0). `skipped` are the codes of retired plans, which are never changed. */
+export type FeeScheduleResult = { version: string; created: number; updated: number; skipped: string[]; retired: number };
+
+/**
+ * Writes the fees and pricing schedule as plans, found by their code: loading
+ * again changes them in place. With `retireOthers`, every plan made by hand
+ * is retired (subscriptions already taken on it run to their end).
+ */
+export const adminLoadFeeSchedule = (retireOthers: boolean) =>
+  apiFetch<{ schedule: FeeScheduleResult }>("/v1/admin/subscription-plans/schedule", { method: "POST", body: { retire_others: retireOthers } });
 
 // Administrators.
 

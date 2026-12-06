@@ -23,7 +23,7 @@ import {
   type SubscriptionStatus,
 } from "@/lib/api/subscriptions";
 import { pageFrom } from "@/lib/request-filters";
-import { formatAmount, formatDay, periodLabel, subscriptionStatus } from "@/lib/subscriptions";
+import { formatAmount, formatDay, PERIODS as ALL_PERIODS, periodLabel, subscriptionStatus, unitsText } from "@/lib/subscriptions";
 import { currentMarketZone } from "@/lib/display-zone";
 
 const PATH = "/admin/subscriptions";
@@ -40,7 +40,7 @@ const TABS: { key: string; label: string; status?: SubscriptionStatus }[] = [
   { key: "all", label: "All" },
 ];
 
-const PERIODS: SubscriptionPeriod[] = ["QUARTERLY", "YEARLY"];
+const PERIODS: readonly SubscriptionPeriod[] = ALL_PERIODS;
 const KINDS: { value: SubscriberKind; label: string }[] = [
   { value: "INDIVIDUAL", label: "People" },
   { value: "ORGANISATION", label: "Organisations" },
@@ -221,7 +221,8 @@ function List({ countries }: { countries: Country[] }) {
                         <span className="text-sm text-muted">({sub.subscriber.kind === "ORGANISATION" ? "organisation" : "person"})</span>
                       </p>
                       <p className="text-sm text-muted">
-                        {sub.plan_name} · {periodLabel(sub.period)} · {formatAmount(sub.amount, sub.currency_code)} · {countryName(sub.market_code)}
+                        {sub.plan_name}
+                        {sub.unit_label ? `, ${unitsText(sub.unit_label, sub.quantity ?? 1)}` : ""} · {periodLabel(sub.period)} · {formatAmount(sub.amount, sub.currency_code)} · {countryName(sub.market_code)}
                       </p>
                       <p className="text-xs text-subtle">
                         Requested {formatDay(sub.created_at, currentMarketZone())}

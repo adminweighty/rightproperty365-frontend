@@ -6,11 +6,106 @@
 
 type Tone = "neutral" | "primary" | "accent" | "success" | "warning" | "danger" | "info";
 
-export const PERIOD_LABELS: Record<string, string> = { QUARTERLY: "Quarterly", YEARLY: "Yearly" };
+/** The API's periods (0.70.0), shortest first. */
+export const PERIODS = ["ONE_OFF", "WEEKLY", "FORTNIGHTLY", "MONTHLY", "TWO_MONTHS", "QUARTERLY", "YEARLY"] as const;
+
+export const PERIOD_LABELS: Record<string, string> = {
+  ONE_OFF: "One-off",
+  WEEKLY: "Weekly",
+  FORTNIGHTLY: "Fortnightly",
+  MONTHLY: "Monthly",
+  TWO_MONTHS: "2 months",
+  QUARTERLY: "Quarterly",
+  YEARLY: "Yearly",
+};
 /** "3 months", "1 year": how long a paid period lasts. */
-export const PERIOD_LENGTH: Record<string, string> = { QUARTERLY: "3 months", YEARLY: "1 year" };
+export const PERIOD_LENGTH: Record<string, string> = {
+  ONE_OFF: "a single purchase",
+  WEEKLY: "1 week",
+  FORTNIGHTLY: "2 weeks",
+  MONTHLY: "1 month",
+  TWO_MONTHS: "2 months",
+  QUARTERLY: "3 months",
+  YEARLY: "1 year",
+};
+/** "a month", "for 3 months": how a price for the period reads after the amount. */
+const PERIOD_PER: Record<string, string> = {
+  ONE_OFF: "",
+  WEEKLY: "a week",
+  FORTNIGHTLY: "per 2 weeks",
+  MONTHLY: "a month",
+  TWO_MONTHS: "for 2 months",
+  QUARTERLY: "for 3 months",
+  YEARLY: "a year",
+};
 
 export const periodLabel = (period: string) => PERIOD_LABELS[period] ?? period;
+
+/** "Quarterly (3 months)"; a one-off purchase is just "One-off". */
+export const periodWithLength = (period: string) =>
+  period === "ONE_OFF" || !PERIOD_LENGTH[period] ? periodLabel(period) : `${periodLabel(period)} (${PERIOD_LENGTH[period]})`;
+
+/** The plan categories (API 0.70.0), in the order they are shown. */
+export const PLAN_CATEGORIES = [
+  { code: "LISTINGS", label: "Listings", intro: "Charged per property, per 30-day period, on a rolling 1, 2 or 3-month registration. One listing plan at a time: it sets how many listings you can have live." },
+  { code: "HOSTING", label: "Hosts, venues and developments", intro: "For short stays, venues, office lets and new developments." },
+  { code: "DIRECTORY", label: "Directory profiles", intro: "A monthly profile fee; a year paid in advance is 12 months for the price of 10." },
+  { code: "SEEKER", label: "Property seekers", intro: "Searching, saving listings and sending enquiries are free. These are for priority contact and early alerts." },
+  { code: "CHECK", label: "Checks and verification", intro: "Ordered per person or per property. Checks give information only; they are not a legal opinion or a valuation." },
+  { code: "ADDON", label: "Add-ons", intro: "Extra exposure and photography, bought per item." },
+] as const;
+
+export const categoryLabel = (code: string | undefined) => PLAN_CATEGORIES.find((item) => item.code === (code ?? "LISTINGS"))?.label ?? code ?? "";
+
+/** A plan's category; a plan from before API 0.70.0 is a listing plan. */
+export const planCategory = (plan: { category?: string }) => plan.category ?? "LISTINGS";
+
+type Priced = { unit_label?: string | null; min_units?: number; max_units?: number | null };
+
+/** "USD 15.00 per property a month", "USD 45.00 per person", "USD 100.00 a year". */
+export function priceWords(price: { amount: string; currency_code: string; period: string }, plan: Priced = {}): string {
+  const per = PERIOD_PER[price.period] ?? periodLabel(price.period).toLowerCase();
+  return [formatAmount(price.amount, price.currency_code), plan.unit_label ? `per ${plan.unit_label}` : "", per].filter(Boolean).join(" ");
+}
+
+const plural = (unit: string, count: number) => (count === 1 ? unit : /y$/.test(unit) && !/[aeiou]y$/.test(unit) ? `${unit.slice(0, -1)}ies` : `${unit}s`);
+
+/** "3 properties", "1 person": a quantity of the plan's unit. */
+export const unitsText = (unit: string, count: number) => `${count} ${plural(unit, count)}`;
+
+/** "1 to 4 properties", "15 or more properties", "1 property"; "" for a flat price or any quantity from 1. */
+export function unitRange(plan: Priced): string {
+  if (!plan.unit_label) return "";
+  const min = plan.min_units ?? 1;
+  const max = plan.max_units ?? null;
+  if (max === null) return min > 1 ? `${min} or more ${plural(plan.unit_label, min)}` : "";
+  return max === min ? unitsText(plan.unit_label, min) : `${min} to ${max} ${plural(plan.unit_label, max)}`;
+}
+
+/** Why a quantity cannot be asked for, or null. A flat price is always 1. */
+export function quantityProblem(plan: Priced, quantity: number): string | null {
+  if (!plan.unit_label) return quantity === 1 ? null : "This plan is not priced per unit.";
+  const min = plan.min_units ?? 1;
+  const max = plan.max_units ?? null;
+  const unit = plural(plan.unit_label, 2);
+  if (!Number.isInteger(quantity) || quantity < 1) return `Enter how many ${unit}, as a whole number.`;
+  if (quantity < min) return `This plan is for ${unitRange(plan) || `at least ${min} ${unit}`}. Enter ${min} or more.`;
+  if (max !== null && quantity > max) return `This plan is for ${unitRange(plan)}. Enter ${max} or fewer, or choose the plan for more ${unit}.`;
+  return null;
+}
+
+/** The invoice total: the price times the quantity, exact ("85.50"); null when the amount is not valid. */
+export function totalAmount(amount: string, quantity: number): string | null {
+  const cents = toCents(amount);
+  if (cents === null || !Number.isInteger(quantity) || quantity < 1) return null;
+  const total = cents * quantity;
+  return `${Math.floor(total / 100)}.${String(total % 100).padStart(2, "0")}`;
+}
+
+/** True when the plan's offer has a last day and it has passed (the day is UTC). */
+export function offerEnded(plan: { offer_ends_on?: string | null }, now = new Date()): boolean {
+  return Boolean(plan.offer_ends_on) && now.toISOString().slice(0, 10) > plan.offer_ends_on!;
+}
 
 export const SUBSCRIPTION_STATUS: Record<string, { label: string; tone: Tone }> = {
   PENDING_PAYMENT: { label: "Awaiting payment", tone: "warning" },
@@ -28,7 +123,7 @@ export function subscriptionStatus(sub: { status: string; starts_at: string | nu
   return SUBSCRIPTION_STATUS[sub.status] ?? { label: sub.status, tone: "neutral" as Tone };
 }
 
-export const SUBSCRIBER_KIND_LABELS: Record<string, string> = { INDIVIDUAL: "A person", ORGANISATION: "An organisation" };
+export const SUBSCRIBER_KIND_LABELS: Record<string, string> = { INDIVIDUAL: "A person", ORGANISATION: "An organisation", ANY: "A person or an organisation" };
 
 export const FEATURE_LABELS: Record<string, string> = {
   MAX_ACTIVE_LISTINGS: "Active listings",
@@ -97,13 +192,14 @@ export function fieldText(label: string, message: string | undefined): string | 
 const messages: Record<string, string> = {
   PLAN_NOT_ELIGIBLE: "This plan is not offered to your approved roles.",
   NOT_ORGANISATION_OWNER: "Only the principal (owner) of the organisation can take a plan for it.",
-  SUBSCRIPTION_PENDING_EXISTS: "There is already a request waiting for payment. Pay that invoice, or withdraw it first.",
-  SUBSCRIPTION_ACTIVE_EXISTS: "There is already a subscription in force or paid for later. Renew it when renewal opens.",
+  SUBSCRIPTION_PENDING_EXISTS: "There is already a request for this waiting for payment. Pay that invoice, or withdraw it first.",
+  SUBSCRIPTION_ACTIVE_EXISTS: "This is already in force or paid for later. Renew it instead.",
+  PLAN_OFFER_ENDED: "This offer has ended.",
   PLAN_NOT_AVAILABLE: "This plan is no longer offered.",
   PRICE_NOT_AVAILABLE: "This plan has no price in that currency for that period.",
   PLAN_NOT_FOUND: "We could not find that plan.",
   PLAN_RETIRED: "This plan was retired, so it cannot be changed.",
-  RENEWAL_NOT_OPEN: "Renewal opens 30 days before the end of the current period.",
+  RENEWAL_NOT_OPEN: "Renewal opens 30 days before the end of the current period (at once for a shorter period).",
   SUBSCRIPTION_NOT_FOUND: "We could not find that subscription.",
   SUBSCRIPTION_STATE_CONFLICT: "The subscription has changed since this page loaded. It has been loaded again.",
   PAYMENT_AMOUNT_TOO_LOW: "The amount received must cover the invoice amount.",

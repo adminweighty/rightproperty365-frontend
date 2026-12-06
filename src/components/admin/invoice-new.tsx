@@ -13,7 +13,7 @@ import { SUBSCRIPTION_MANAGE_ROLES } from "@/lib/api/auth";
 import { adminCreateInvoice } from "@/lib/api/invoices";
 import { adminListSubscriptions, type SubscriptionPeriod } from "@/lib/api/subscriptions";
 import { invoiceErrorText, todayIso } from "@/lib/invoices";
-import { formatDay, periodLabel } from "@/lib/subscriptions";
+import { formatDay, periodLabel, PERIODS } from "@/lib/subscriptions";
 import { currentMarketZone } from "@/lib/display-zone";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -96,7 +96,7 @@ function NewInvoice() {
               id="new-period"
               value={period}
               onValueChange={(value) => setPeriod(value as "" | SubscriptionPeriod)}
-              options={[{ value: "", label: "Same as now" }, ...(["QUARTERLY", "YEARLY"] as const).map((value) => ({ value, label: periodLabel(value) }))]}
+              options={[{ value: "", label: "Same as now" }, ...PERIODS.map((value) => ({ value, label: periodLabel(value) }))]}
             />
           </Field>
           <Field id="new-due" label="Due date" optional hint="14 days from today unless you choose." error={errors.due_on}>
