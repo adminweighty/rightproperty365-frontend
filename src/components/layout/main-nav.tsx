@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { portalFor, type Portal } from "@/components/layout/admin-nav-items";
 import { useAdminView } from "@/components/layout/admin-view";
 import type { NavItem } from "@/components/layout/nav-items";
+import { NavLocationWatcher, type NavLocation } from "@/components/layout/nav-location";
+import { activeNavHref } from "@/lib/nav-active";
 
-const linkClass = "whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-semibold text-ink transition-colors hover:text-primary-ink xl:px-3";
+const linkClass =
+  "whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-semibold text-ink transition-colors hover:text-primary-ink aria-[current=page]:text-primary-ink xl:px-3";
 
 /** The portal this person has (administrator or professional), whichever view is chosen; null for visitors and customers. */
 export function usePortal(): Portal | null {
@@ -36,10 +39,16 @@ export function usePortalNav(): Portal | null {
  * least important go first. The menu button has every item; once the page is
  * interactive the cut-off items are also taken out of the tab order, and the
  * button is hidden where everything fits (`data-nav-fits` on `<html>`).
+ *
+ * The item for the page being shown is marked (`aria-current`, the brand
+ * colour and a lasting underline) and stays marked while that page, or a page
+ * under it, is open.
  */
 export function MainNav({ items }: { items: NavItem[] }) {
   const portal = usePortalNav();
   const list = useRef<HTMLUListElement>(null);
+  const [location, setLocation] = useState<NavLocation | null>(null);
+  const active = location ? activeNavHref(items, location.pathname, location.search) : null;
 
   useEffect(() => {
     const node = list.current;
@@ -77,10 +86,11 @@ export function MainNav({ items }: { items: NavItem[] }) {
   }
   return (
     <nav aria-label="Main" className="ml-2 hidden min-w-0 flex-1 lg:block">
+      <NavLocationWatcher onChange={setLocation} />
       <ul ref={list} className="flex h-16 flex-wrap content-start overflow-hidden">
         {items.map((item) => (
           <li key={item.href} className="flex h-16 shrink-0 items-center">
-            <Link href={item.href} className={linkClass}>
+            <Link href={item.href} aria-current={item.href === active ? "page" : undefined} className={linkClass}>
               <span className="link-sweep pb-1.5">{item.label}</span>
             </Link>
           </li>

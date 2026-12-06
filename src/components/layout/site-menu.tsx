@@ -7,6 +7,8 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { AdminViewSwitch } from "@/components/layout/admin-view-switch";
 import { usePortalNav } from "@/components/layout/main-nav";
 import type { NavItem } from "@/components/layout/nav-items";
+import { NavLocationWatcher, type NavLocation } from "@/components/layout/nav-location";
+import { activeNavHref } from "@/lib/nav-active";
 import { ButtonLink } from "@/components/ui/button";
 
 type Props = {
@@ -16,7 +18,7 @@ type Props = {
 };
 
 const linkClass =
-  "flex min-h-12 items-center rounded-md px-3 text-base font-semibold text-ink hover:bg-sunken hover:text-primary-ink";
+  "flex min-h-12 items-center rounded-md px-3 text-base font-semibold text-ink hover:bg-sunken hover:text-primary-ink aria-[current=page]:bg-primary-soft aria-[current=page]:text-primary-ink";
 
 /**
  * The whole navigation behind a menu button that opens a panel under the
@@ -40,6 +42,13 @@ export function SiteMenu({ items, secondary = [] }: Props) {
   const { status } = useAuth();
   const portal = usePortalNav();
   const admin = portal?.groups ?? null;
+  const [location, setLocation] = useState<NavLocation | null>(null);
+  // The page being shown, among the links this panel is showing.
+  const shown: NavItem[] = portal && admin
+    ? [{ href: portal.home, label: "Dashboard" }, ...admin.flatMap((group) => group.items)]
+    : [...items, ...secondary];
+  const active = location ? activeNavHref(shown, location.pathname, location.search) : null;
+  const current = (href: string) => (href === active ? ("page" as const) : undefined);
 
   useEffect(() => {
     if (!open) return;
@@ -101,6 +110,7 @@ export function SiteMenu({ items, secondary = [] }: Props) {
       >
         <nav aria-label={portal ? (portal.kind === "admin" ? "Administration menu" : "Portal menu") : "Main menu"} className="mx-auto w-full max-w-[75rem] px-3 py-3 sm:px-4 md:px-8">
           {/* Administrators: the switch between the portal's menus and the public ones. Nothing for anyone else. */}
+          <NavLocationWatcher onChange={setLocation} />
           <AdminViewSwitch
             className="mb-2 w-full justify-between border-b border-line px-3 pb-2"
             onSwitched={() => {
@@ -109,7 +119,7 @@ export function SiteMenu({ items, secondary = [] }: Props) {
           />
           {portal && admin && (
             <>
-              <Link href={portal.home} className={linkClass}>
+              <Link href={portal.home} aria-current={current(portal.home)} className={linkClass}>
                 Dashboard
               </Link>
               {admin.map((group) => (
@@ -118,7 +128,7 @@ export function SiteMenu({ items, secondary = [] }: Props) {
                   <ul className="grid gap-x-4 sm:grid-cols-2">
                     {group.items.map((item) => (
                       <li key={item.href}>
-                        <Link href={item.href} className={linkClass}>
+                        <Link href={item.href} aria-current={current(item.href)} className={linkClass}>
                           {item.label}
                         </Link>
                       </li>
@@ -131,7 +141,7 @@ export function SiteMenu({ items, secondary = [] }: Props) {
           <ul className={admin ? "hidden" : "grid gap-x-4 sm:grid-cols-2"}>
             {items.map((item) => (
               <li key={item.href}>
-                <Link href={item.href} className={linkClass}>
+                <Link href={item.href} aria-current={current(item.href)} className={linkClass}>
                   {item.label}
                 </Link>
               </li>
@@ -141,7 +151,7 @@ export function SiteMenu({ items, secondary = [] }: Props) {
             <ul className="mt-2 grid gap-x-4 border-t border-line pt-2 sm:grid-cols-2">
               {secondary.map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href} className={linkClass}>
+                  <Link href={item.href} aria-current={current(item.href)} className={linkClass}>
                     {item.label}
                   </Link>
                 </li>

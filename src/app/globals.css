@@ -168,9 +168,11 @@
   background-position: 0 100%;
   background-size: 0% 2px;
   transition: background-size var(--rp-motion-duration-slow) var(--rp-motion-easing-standard);
+  /* On hover and focus, and for as long as its page is the one being shown. */
   &:hover,
   :is(a, button):hover &,
-  :is(a, button):focus-visible & {
+  :is(a, button):focus-visible &,
+  a[aria-current="page"] & {
     background-size: 100% 2px;
   }
 }
