@@ -220,16 +220,20 @@ function Hero({
     <HeroMotion
       aria-busy={busy}
       aria-label={busy ? "Loading the home page" : undefined}
-      className="relative isolate overflow-hidden border-b border-line bg-ink"
+      // Above the sections that follow, and not clipped: a list opened from the search may reach past the hero.
+      className="relative isolate z-10 border-b border-line bg-ink"
     >
-      {/* Taller than the hero by 8% at each end: the room the parallax moves in. */}
-      {photo && (
-        <div data-hero-photo className="absolute inset-x-0 -inset-y-[8%] -z-10">
-          {photo}
-        </div>
-      )}
-      {/* A dark tint over the whole photograph, not a box: white words stay readable whatever the photo shows. */}
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[rgb(0_0_0/0.5)]" />
+      {/* Only the backdrop is clipped to the hero, so the photograph's extra height never shows. */}
+      <div className="absolute inset-0 -z-10 overflow-hidden">
+        {/* Taller than the hero by 8% at each end: the room the parallax moves in. */}
+        {photo && (
+          <div data-hero-photo className="absolute inset-x-0 -inset-y-[8%]">
+            {photo}
+          </div>
+        )}
+        {/* A dark tint over the whole photograph, not a box: white words stay readable whatever the photo shows. */}
+        <div aria-hidden="true" className="absolute inset-0 bg-[rgb(0_0_0/0.5)]" />
+      </div>
       <Container className="flex justify-center pb-8 pt-32 sm:pt-40 md:items-center md:py-12 lg:min-h-[30rem]">
         {/* Fully transparent: no box. The words are white on the tinted photo, with a dark shadow for the brightest photos. The fields inside stay solid. */}
         <div className="enter-rise w-full max-w-4xl p-5 text-center text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.7),0_0_14px_rgb(0_0_0/0.45)] sm:px-8 sm:py-6">

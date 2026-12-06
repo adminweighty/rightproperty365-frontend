@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, fieldDescribedBy, Input, Textarea } from "@/components/ui/field";
+import { PhoneField } from "@/components/ui/phone-field";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   submitBusinessEnquiry,
@@ -60,8 +61,8 @@ export function ProfileEnquiryForm({ kind, slug, name, services, contactMethods,
   const [contactMethod, setContactMethod] = useState<ContactMethod>(contactMethods[0]?.value ?? "");
   const phoneRequired = contactMethod !== EMAIL;
   const phoneHint = phoneRequired
-    ? "Needed so they can reach you. Include the country code, for example +263 77 123 4567."
-    : "Include the country code, for example +263 77 123 4567.";
+    ? "Needed so they can reach you. Choose your country, then enter your number."
+    : "Choose your country, then enter your number.";
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<ApiFailure | null>(null);
   const [receipt, setReceipt] = useState<BusinessEnquiryReceipt | null>(null);
@@ -220,12 +221,10 @@ export function ProfileEnquiryForm({ kind, slug, name, services, contactMethods,
       </Field>
 
       <Field id="enquiry-phone" label="Phone number" optional={!phoneRequired} hint={phoneHint} error={errors.phone}>
-        <Input
+        <PhoneField
           id="enquiry-phone"
           name="phone"
-          type="tel"
           required={phoneRequired}
-          autoComplete="tel"
           aria-invalid={Boolean(errors.phone)}
           aria-describedby={fieldDescribedBy("enquiry-phone", { hint: phoneHint, error: errors.phone })}
         />

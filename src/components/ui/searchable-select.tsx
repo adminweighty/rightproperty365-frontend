@@ -37,6 +37,8 @@ type Props = {
   disabled?: boolean;
   /** Layout only (width, grid placement). */
   className?: string;
+  /** The list is as wide as the field unless this gives it a width of its own: for a narrow field with long options. */
+  listClassName?: string;
   "aria-invalid"?: boolean;
   "aria-describedby"?: string;
   "aria-required"?: boolean;
@@ -83,6 +85,7 @@ export function SearchableSelect({
   required,
   disabled,
   className,
+  listClassName,
   "aria-invalid": invalid,
   "aria-describedby": describedBy,
   "aria-required": ariaRequired,
@@ -348,7 +351,8 @@ export function SearchableSelect({
             ref={popup}
             hidden={!state.open}
             className={cn(
-              "absolute inset-x-0 z-30 overflow-y-auto overscroll-contain rounded-md border border-line-strong bg-surface py-1 shadow-lg",
+              "absolute z-30 overflow-y-auto overscroll-contain rounded-md border border-line-strong bg-surface py-1 shadow-lg",
+              listClassName ?? "inset-x-0",
               placement.above ? "bottom-full mb-1" : "top-full mt-1",
             )}
             style={{ maxHeight: placement.maxHeight }}
