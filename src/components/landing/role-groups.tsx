@@ -2,6 +2,7 @@ import { ArrowRight, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { Stagger } from "@/components/motion/stagger";
 import type { AccountRoleGroup } from "@/lib/api/auth";
+import { PROFESSIONAL_REGISTER_PATH } from "@/lib/auth-validation";
 
 type Props = {
   /** The API's `account_roles` reference set under its group headings, in display order. */
@@ -47,7 +48,7 @@ export function RoleGroups({ groups }: Props) {
                   </p>
                 )}
                 <Link
-                  href={verified ? "/register" : "/listings"}
+                  href={verified ? PROFESSIONAL_REGISTER_PATH : "/listings"}
                   className="group inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary-ink hover:underline"
                 >
                   {verified ? "Create an account" : "Browse listings"}

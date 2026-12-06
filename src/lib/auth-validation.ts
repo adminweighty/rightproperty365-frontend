@@ -72,6 +72,18 @@ export const SEEKER_GROUP = "PROPERTY_SEEKERS";
 
 type RoleGroupLike = { code: string; roles: { code: string }[] };
 
+/**
+ * Registration for people who work in property or own it: the sign-up form
+ * without the Property Seeker roles. Links meant for professionals lead here;
+ * the plain address still offers every role.
+ */
+export const PROFESSIONAL_REGISTER_PATH = "/register?for=professionals";
+
+/** Whether the sign-up form was opened for professionals (`?for=professionals`). */
+export function isProfessionalSignUp(value: string | null | undefined): boolean {
+  return value === "professionals";
+}
+
 export function splitRoleGroups<G extends RoleGroupLike>(groups: G[]): { seekers: G[]; others: G[] } {
   return {
     seekers: groups.filter((group) => group.code === SEEKER_GROUP),

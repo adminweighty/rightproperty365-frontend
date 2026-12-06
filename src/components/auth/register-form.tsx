@@ -13,7 +13,15 @@ import { RoleSelect } from "@/components/auth/role-select";
 import { useFieldErrors } from "@/components/auth/use-field-errors";
 import { register, type AccountRole, type AccountRoleGroup } from "@/lib/api/auth";
 import type { ApiFailure } from "@/lib/api/http";
-import { captchaAnswerProblem, hasProblems, registerProblems, type Problems } from "@/lib/auth-validation";
+import Link from "next/link";
+import {
+  captchaAnswerProblem,
+  hasProblems,
+  isProfessionalSignUp,
+  registerProblems,
+  splitRoleGroups,
+  type Problems,
+} from "@/lib/auth-validation";
 import { rememberAfterSignUp } from "@/lib/return-after-sign-up";
 
 export const PASSWORD_HINT = "At least 10 characters. A short phrase works well.";
@@ -44,10 +52,23 @@ function serverProblems(fields: Record<string, string> | undefined): Problems {
   };
 }
 
+/** Who the form is for, under the page title: it follows the same `?for=professionals` as the form. */
+export function RegisterAudience() {
+  return isProfessionalSignUp(useSearchParams().get("for"))
+    ? "For real estate professionals and businesses, and property owners."
+    : "For Property Seekers, real estate professionals and businesses, and property owners.";
+}
+
 /** `roleGroups` is the API's `account_roles` reference set, loaded by the page. */
 export function RegisterForm({ roleGroups }: { roleGroups: AccountRoleGroup[] }) {
   // Where to go once the address is confirmed (an invitation page, say); only a path on this site is kept.
-  const nextParam = useSearchParams().get("next");
+  const params = useSearchParams();
+  const nextParam = params.get("next");
+  // Opened from a link for professionals: the Property Seeker roles are not
+  // offered. With no other roles to offer, the full list is shown after all.
+  const { others } = splitRoleGroups(roleGroups);
+  const professional = isProfessionalSignUp(params.get("for")) && others.length > 0;
+  const offeredGroups = professional ? others : roleGroups;
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<ApiFailure | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -67,7 +88,7 @@ export function RegisterForm({ roleGroups }: { roleGroups: AccountRoleGroup[] })
     };
     const answer = captcha.answer.trim();
 
-    const problems = registerProblems(input, roleGroups);
+    const problems = registerProblems(input, offeredGroups);
     if (captcha.status === "failed") {
       problems.captcha = "We cannot create the account until the question has loaded. Choose “Try again”.";
     } else if (!captcha.challenge) {
@@ -168,7 +189,15 @@ export function RegisterForm({ roleGroups }: { roleGroups: AccountRoleGroup[] })
         />
       </Field>
 
-      <RoleSelect groups={roleGroups} error={errors.roles} />
+      <RoleSelect groups={offeredGroups} error={errors.roles} />
+      {professional && (
+        <p className="-mt-2 text-sm text-muted">
+          Looking for a property instead?{" "}
+          <Link href="/register" className="font-semibold text-primary-ink underline">
+            Create a Property Seeker account
+          </Link>
+        </p>
+      )}
 
       <div>
         <label className="flex min-h-11 items-start gap-3 py-2 text-sm leading-relaxed text-muted">

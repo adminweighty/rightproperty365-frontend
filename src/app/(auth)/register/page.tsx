@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { AuthSwitchLink } from "@/components/auth/auth-switch-link";
-import { RegisterForm } from "@/components/auth/register-form";
+import { RegisterAudience, RegisterForm } from "@/components/auth/register-form";
 import { ErrorState } from "@/components/ui/error-state";
 import { load } from "@/lib/api/server/load";
 import { getCatalogue } from "@/lib/api/server/reference";
@@ -23,7 +23,11 @@ export default function RegisterPage() {
   return (
     <AuthShell
       title="Create an account"
-      description="For Property Seekers, real estate professionals and businesses, and property owners."
+      description={
+        <Suspense fallback="For real estate professionals and businesses, and property owners.">
+          <RegisterAudience />
+        </Suspense>
+      }
       footer={
         <>
           Already have an account?{" "}

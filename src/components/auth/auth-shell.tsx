@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { Container } from "@/components/ui/container";
 
-type Props = { title: string; description?: string; footer?: ReactNode; children: ReactNode };
+type Props = { title: string; description?: ReactNode; footer?: ReactNode; children: ReactNode };
 
 /**
  * Narrow, centred card used by every sign-in and account-recovery screen. It

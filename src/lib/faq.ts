@@ -377,7 +377,7 @@ export const faqCategories: FaqCategory[] = [
         question: "How do I join as a professional or a business?",
         answer: [
           p(
-            link("Create an account", "/register"),
+            link("Create an account", "/register?for=professionals"),
             " and choose your role: Independent Agent, Solicitor, Property Manager, Landlord, Property Seller (Vendor), Host, Property Developer, Property Service Provider, or a role in a Real Estate Agency. After you confirm your email address you are taken to your application.",
           ),
         ],

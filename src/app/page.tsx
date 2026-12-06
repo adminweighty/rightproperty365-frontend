@@ -37,6 +37,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { getDirectoryKinds, getDirectoryList } from "@/lib/api/server/directory";
 import { getTrustSummary, listListings } from "@/lib/api/server/listings";
 import { withTradesmenCount } from "@/lib/api/server/tradesmen";
+import { PROFESSIONAL_REGISTER_PATH } from "@/lib/auth-validation";
 import { load } from "@/lib/api/server/load";
 import { getCatalogue } from "@/lib/api/server/reference";
 import { SHORT_STAY, toLabels, type FacetCount, type Listing } from "@/lib/api/types";
@@ -696,7 +697,7 @@ async function HomeContent() {
                   a Verified badge, and enquiries reach you in your request inbox.
                 </p>
               </div>
-              <ButtonLink href="/register" size="lg" className="shrink-0">
+              <ButtonLink href={PROFESSIONAL_REGISTER_PATH} size="lg" className="shrink-0">
                 Register as a professional
                 <ArrowRight className="size-4" aria-hidden="true" />
               </ButtonLink>
