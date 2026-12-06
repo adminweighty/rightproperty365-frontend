@@ -57,7 +57,7 @@ export function AccountMenu({ professionals }: { professionals?: NavItem }) {
         {professionals && (
           <Link
             href={professionals.href}
-            className="hidden rounded-md px-3 py-2 text-sm font-semibold text-primary-ink decoration-line-accent decoration-2 underline-offset-8 hover:underline xl:block"
+            className="hidden whitespace-nowrap rounded-md px-2 py-2 text-[0.8125rem] font-semibold text-primary-ink decoration-line-accent decoration-2 underline-offset-8 hover:underline xl:block"
           >
             {professionals.label}
           </Link>

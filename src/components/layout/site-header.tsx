@@ -27,15 +27,15 @@ export function SiteHeader() {
       >
         Skip to content
       </a>
-      <div className="mx-auto flex h-16 w-full max-w-[75rem] items-center gap-2 px-3 has-[[data-portal-bar]]:max-w-none sm:gap-4 sm:px-4 md:px-8 lg:has-[[data-portal-bar]]:px-6">
+      <div className="mx-auto flex h-16 w-full max-w-[75rem] items-center gap-2 px-3 has-[[data-portal-bar]]:max-w-none sm:gap-4 sm:px-4 md:px-8 lg:has-[[data-portal-bar]]:px-6 xl:gap-3">
         <Link href="/" aria-label="RightProperty365 home" className="min-w-0 shrink rounded-md lg:shrink-0">
-          <Logo className="h-6 max-w-full origin-left transition-transform duration-200 ease-standard motion-safe:group-data-scrolled/header:scale-90 sm:h-8" />
+          <Logo className="h-6 max-w-full origin-left transition-transform duration-200 ease-standard motion-safe:group-data-scrolled/header:scale-90 sm:h-8 xl:h-7" />
         </Link>
 
         {/* The public menus; in a portal, its name (the portal's menus are in the side navigation). */}
         <MainNav items={navItems} />
 
-        <div className="ml-auto flex shrink-0 items-center gap-2 pl-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2 pl-2 xl:pl-0">
           {/* Signed-in only, drawn in the browser: the bar the server renders is the same for everyone. */}
           {/* Administrators only: the portal's menus, or the site as a visitor sees it. Below `lg` it is in the menu panel. */}
           <AdminViewSwitch className="max-lg:hidden" labelClassName="max-xl:sr-only" />

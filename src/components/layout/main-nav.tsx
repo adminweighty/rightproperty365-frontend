@@ -10,8 +10,9 @@ import { NavLocationWatcher, type NavLocation } from "@/components/layout/nav-lo
 import { setNavOverflow } from "@/components/layout/nav-overflow";
 import { activeNavHref } from "@/lib/nav-active";
 
+// From `xl` the items are set a little smaller and closer, so that all of them fit on the bar's one line.
 const linkClass =
-  "whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-semibold text-ink transition-colors hover:text-primary-ink aria-[current=page]:text-primary-ink xl:px-3";
+  "whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-semibold text-ink transition-colors hover:text-primary-ink aria-[current=page]:text-primary-ink xl:px-1.5 xl:text-[0.8125rem]";
 
 /** The portal this person has (administrator or professional), whichever view is chosen; null for visitors and customers. */
 export function usePortal(): Portal | null {
@@ -90,7 +91,7 @@ export function MainNav({ items }: { items: NavItem[] }) {
     );
   }
   return (
-    <nav aria-label="Main" className="ml-2 hidden min-w-0 flex-1 lg:block">
+    <nav aria-label="Main" className="ml-2 hidden min-w-0 flex-1 lg:block xl:ml-0">
       <NavLocationWatcher onChange={setLocation} />
       <ul ref={list} className="flex h-16 flex-wrap content-start overflow-hidden">
         {items.map((item) => (
