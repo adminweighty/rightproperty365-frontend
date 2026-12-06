@@ -7,6 +7,7 @@ import { portalFor, type Portal } from "@/components/layout/admin-nav-items";
 import { useAdminView } from "@/components/layout/admin-view";
 import type { NavItem } from "@/components/layout/nav-items";
 import { NavLocationWatcher, type NavLocation } from "@/components/layout/nav-location";
+import { setNavOverflow } from "@/components/layout/nav-overflow";
 import { activeNavHref } from "@/lib/nav-active";
 
 const linkClass =
@@ -36,9 +37,10 @@ export function usePortalNav(): Portal | null {
  * The list is one line high and wraps: an item that does not fit goes to a
  * second line that is cut off, so the bar never overflows and never squeezes
  * its labels, whatever the width. Items are in order of importance, so the
- * least important go first. The menu button has every item; once the page is
- * interactive the cut-off items are also taken out of the tab order, and the
- * button is hidden where everything fits (`data-nav-fits` on `<html>`).
+ * least important go first. Once the page is interactive the cut-off items
+ * are taken out of the tab order and listed under "More" beside the bar
+ * (`SiteMenu`), which is hidden where everything fits (`data-nav-fits` on
+ * `<html>`). The phone's menu button is never shown from `lg`.
  *
  * The item for the page being shown is marked (`aria-current`, the brand
  * colour and a lasting underline) and stays marked while that page, or a page
@@ -56,15 +58,17 @@ export function MainNav({ items }: { items: NavItem[] }) {
     const measure = () => {
       const rows = [...node.children] as HTMLElement[];
       const top = rows[0]?.offsetTop ?? 0;
-      let cut = 0;
-      for (const row of rows) {
+      const cut: string[] = [];
+      rows.forEach((row, index) => {
         const hidden = row.offsetTop > top;
         row.inert = hidden;
-        if (hidden) cut += 1;
-      }
+        if (hidden && items[index]) cut.push(items[index].href);
+      });
       // Not shown at all (below `lg`): the menu button is the navigation.
       const shown = node.offsetParent !== null;
-      document.documentElement.toggleAttribute("data-nav-fits", shown && cut === 0);
+      document.documentElement.toggleAttribute("data-nav-fits", shown && cut.length === 0);
+      // The "More" menu lists the items that were cut off.
+      setNavOverflow(shown ? cut : []);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -72,6 +76,7 @@ export function MainNav({ items }: { items: NavItem[] }) {
     return () => {
       observer.disconnect();
       document.documentElement.removeAttribute("data-nav-fits");
+      setNavOverflow([]);
     };
   }, [portal, items]);
 
