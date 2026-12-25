@@ -53,6 +53,8 @@ const GROUPS: AdminNavGroup[] = [
     label: "Accounts",
     items: [
       { href: "/admin/users", label: "Accounts", roles: USER_READ_ROLES },
+      // Businesses: suspended with a reason and reinstated (API 0.72.0).
+      { href: "/admin/organisations", label: "Organisations", roles: USER_READ_ROLES },
       // An advertiser who needs help has a listing uploaded for them (API 0.69.0).
       { href: "/admin/assisted-listings", label: "Upload a listing for an account", roles: ASSIST_ROLES },
       { href: "/admin/notifications", label: "App notifications", roles: BROADCAST_ROLES },
