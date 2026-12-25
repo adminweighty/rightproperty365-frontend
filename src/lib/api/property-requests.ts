@@ -1,4 +1,4 @@
-import { env } from "@/lib/env";
+import { apiFetch, type ApiFailure } from "@/lib/api/http";
 
 /**
  * Client for POST /v1/property-requests.
@@ -7,21 +7,15 @@ import { env } from "@/lib/env";
  * FR-059). Never send customer details straight to an agent or a push provider.
  */
 
-export const requestTypes = [
-  { value: "ENQUIRY", label: "General enquiry" },
-  { value: "PROPERTY_INFORMATION", label: "More information" },
-  { value: "VIEWING_REQUEST", label: "Book a viewing" },
-  { value: "CONSULTATION_REQUEST", label: "Speak to the agent" },
-] as const;
+export type { ApiFailure };
 
-export const contactMethods = [
-  { value: "EMAIL", label: "Email" },
-  { value: "PHONE", label: "Phone call" },
-  { value: "WHATSAPP", label: "WhatsApp" },
-] as const;
-
-export type RequestType = (typeof requestTypes)[number]["value"];
-export type ContactMethod = (typeof contactMethods)[number]["value"];
+/**
+ * Codes from the API's `request_types` and `contact_methods` reference sets
+ * (GET /v1/reference). The lists and their labels are loaded on the server and
+ * passed to the forms as props; nothing is listed here.
+ */
+export type RequestType = string;
+export type ContactMethod = string;
 
 export type PropertyRequestInput = {
   listing_id: string;
@@ -29,9 +23,22 @@ export type PropertyRequestInput = {
   message: string;
   preferred_contact_method: ContactMethod;
   preferred_slot_utc?: string;
+  /** A consultation service of the professional (API 0.51.0), with a slot. */
+  service_id?: string;
+  /**
+   * A request to stay (`STAY_REQUEST`, short stays only): the first night, the
+   * day of leaving (`YYYY-MM-DD`, the listing's time zone) and the number of
+   * guests. All three are required for it and not allowed for any other type.
+   */
+  check_in?: string;
+  check_out?: string;
+  guests?: number;
   idempotency_key: string;
-  guest_contact: { name: string; email: string; phone?: string };
+  /** Omit name and email when the customer is signed in; the API uses their profile. */
+  guest_contact?: { name?: string; email?: string; phone?: string };
   consent: { privacy_version: string; accepted: boolean };
+  /** The campaign the visit came from (API 0.58.0); omitted when there is none. */
+  campaign?: { source: string; medium: string; campaign: string };
 };
 
 export type PropertyRequestReceipt = {
@@ -39,66 +46,39 @@ export type PropertyRequestReceipt = {
   reference: string;
   status: string;
   created_at: string;
-};
-
-export type ApiFailure = {
-  code: string;
-  message: string;
-  fields?: Record<string, string>;
-  traceId?: string;
+  /** Set when a viewing or consultation request with a preferred time created an appointment. */
+  appointment?: { id: string; reference: string } | null;
 };
 
 export type PropertyRequestResult =
   | { ok: true; receipt: PropertyRequestReceipt }
   | { ok: false; failure: ApiFailure };
 
-const fallbackMessages: Record<number, string> = {
+const messages: Record<number, string> = {
   404: "This listing could not be found.",
   409: "We already received a different request with this reference. Please try again.",
   410: "This listing is no longer available for enquiries.",
-  429: "Too many requests. Please wait a minute and try again.",
 };
 
 export async function submitPropertyRequest(
   input: PropertyRequestInput,
 ): Promise<PropertyRequestResult> {
-  let response: Response;
-  try {
-    response = await fetch(`${env.apiUrl}/v1/property-requests`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Idempotency-Key": input.idempotency_key,
-      },
-      body: JSON.stringify(input),
-    });
-  } catch {
-    return {
-      ok: false,
-      failure: {
-        code: "NETWORK_ERROR",
-        message: "We could not reach RightProperty365. Check your connection and try again.",
-      },
-    };
-  }
+  const result = await apiFetch<PropertyRequestReceipt>("/v1/property-requests", {
+    method: "POST",
+    body: input,
+    headers: { "Idempotency-Key": input.idempotency_key },
+  });
 
-  const body: unknown = await response.json().catch(() => null);
+  if (result.ok) return { ok: true, receipt: result.data };
 
-  if (response.ok && body && typeof body === "object" && "request_id" in body) {
-    return { ok: true, receipt: body as PropertyRequestReceipt };
-  }
-
-  const envelope = body as { error?: Partial<ApiFailure>; trace_id?: string } | null;
+  const { failure } = result;
   return {
     ok: false,
-    failure: {
-      code: envelope?.error?.code ?? `HTTP_${response.status}`,
-      message:
-        envelope?.error?.message ??
-        fallbackMessages[response.status] ??
-        "Something went wrong on our side. Please try again.",
-      fields: envelope?.error?.fields,
-      traceId: envelope?.trace_id,
-    },
+    failure:
+      failure.code === "DATES_UNAVAILABLE"
+        ? { ...failure, message: "Those dates are no longer available." }
+        : failure.fields
+          ? failure
+          : { ...failure, message: messages[failure.status] ?? failure.message },
   };
 }

@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# test workbooks that hold the staging test password
+docs/test-scripts/*with-password*
