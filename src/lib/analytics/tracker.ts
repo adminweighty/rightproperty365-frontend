@@ -16,6 +16,7 @@ import {
   type BrowserEventType,
   type Placement,
 } from "@/lib/analytics/core";
+import { CHOICE_KEY, mayCount, parseChoice, type AnalyticsChoice } from "@/lib/analytics-choice";
 import { CAMPAIGN_KEY, nextCampaign, type Campaign } from "@/lib/analytics/campaign";
 import { env } from "@/lib/env";
 
@@ -27,7 +28,8 @@ import { env } from "@/lib/env";
  * or navigator.sendBeacon where that is not available).
  *
  * Nothing is sent, and no pseudonym is kept, when the browser sends Do Not
- * Track or Global Privacy Control, or for an administrator session. Until the
+ * Track or Global Privacy Control, when the visitor turned the counting off
+ * (API 0.80.0, src/lib/analytics-choice), or for an administrator session. Until the
  * session is known, events wait; an administrator's are then dropped.
  *
  * Only client components call this, from effects and event handlers, so the
@@ -47,9 +49,73 @@ let listening = false;
 
 const inBrowser = () => typeof window !== "undefined" && typeof navigator !== "undefined";
 
-/** True when this browser may be measured at all (Do Not Track and Global Privacy Control are off). */
-export function measurementAllowed(): boolean {
+/** True when the browser itself does not ask otherwise (Do Not Track and Global Privacy Control are off). */
+export function signalsAllow(): boolean {
   return inBrowser() && trackingAllowed(navigator as Navigator & { globalPrivacyControl?: boolean });
+}
+
+// ---- The visitor's own choice (API 0.80.0) -----------------------------------
+
+/** Undefined until it is read from this browser. */
+let choice: AnalyticsChoice | null | undefined;
+const choiceListeners = new Set<() => void>();
+
+/** The choice in force in this browser: ALLOWED, REFUSED, or null when nobody chose. */
+export function currentChoice(): AnalyticsChoice | null {
+  if (!inBrowser()) return null;
+  if (choice === undefined) {
+    try {
+      choice = parseChoice(window.localStorage.getItem(CHOICE_KEY));
+    } catch {
+      choice = null;
+    }
+  }
+  return choice;
+}
+
+/** For `useSyncExternalStore`: called when the choice changes. */
+export function subscribeChoice(listener: () => void): () => void {
+  choiceListeners.add(listener);
+  return () => choiceListeners.delete(listener);
+}
+
+/** Forgets what was kept for counting: the waiting events, the pseudonym and the campaign. */
+function forget() {
+  queue.clear();
+  if (timer) clearTimeout(timer);
+  timer = null;
+  try {
+    window.sessionStorage.removeItem(SESSION_COOKIE);
+    window.sessionStorage.removeItem(CAMPAIGN_KEY);
+  } catch {
+    // Storage blocked: nothing was kept there.
+  }
+  try {
+    document.cookie = `${SESSION_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+  } catch {
+    // No cookies: nothing to remove.
+  }
+}
+
+/**
+ * Keeps the visitor's choice in this browser and applies it at once. After
+ * REFUSED nothing is sent and what was kept for counting is removed.
+ */
+export function setChoice(next: AnalyticsChoice): void {
+  if (!inBrowser() || currentChoice() === next) return;
+  choice = next;
+  try {
+    window.localStorage.setItem(CHOICE_KEY, next);
+  } catch {
+    // Storage blocked: the choice holds for this page.
+  }
+  if (next === "REFUSED") forget();
+  for (const listener of choiceListeners) listener();
+}
+
+/** True when this browser may be measured at all: the browser does not ask otherwise and the visitor did not refuse. */
+export function measurementAllowed(): boolean {
+  return mayCount(signalsAllow(), currentChoice());
 }
 
 /**

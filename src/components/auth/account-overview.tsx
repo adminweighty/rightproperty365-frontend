@@ -261,6 +261,9 @@ function Details({ user, roleLabels, organisationKindLabels }: Props & { user: U
         <ButtonLink href="/account/time-zone" variant="secondary">
           Time zone
         </ButtonLink>
+        <ButtonLink href="/analytics-choice" variant="secondary">
+          Counting my visits
+        </ButtonLink>
         {/* Every role except the seeker roles (API 0.68.0); the API decides on the page. */}
         {mayListServices(user.account_roles.map(({ role }) => role)) && (
           <ButtonLink href="/account/tradesman-listing" variant="secondary">

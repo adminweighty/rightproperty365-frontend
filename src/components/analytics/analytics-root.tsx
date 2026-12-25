@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
+import { AnalyticsNotice, useAnalyticsChoice } from "@/components/analytics/analytics-choice";
 import { useAuth } from "@/components/auth/auth-provider";
+import { accountChoice, choiceToStore } from "@/lib/analytics-choice";
 import { isPlacement } from "@/lib/analytics/core";
-import { currentCampaign, currentPageView, measurementAllowed, setAudience, track } from "@/lib/analytics/tracker";
+import { currentCampaign, currentChoice, currentPageView, measurementAllowed, setAudience, setChoice, track } from "@/lib/analytics/tracker";
+import { saveAnalyticsChoice } from "@/lib/api/analytics-choice";
 
 /** A card counts as seen when at least half of it is on screen for a whole second. */
 const VISIBLE_RATIO = 0.5;
@@ -110,25 +113,49 @@ function observeImpressions(): () => void {
 
 /**
  * The tracker's one island in the root layout. It tells the tracker who is
- * browsing (an administrator session is never measured) and watches the
- * cards. It renders nothing.
+ * browsing (an administrator session is never measured), watches the cards,
+ * and keeps the visitor's own choice (API 0.80.0): the account's choice wins
+ * over this browser's, a choice made signed out is stored on the account at
+ * sign-in, and the first visit shows the notice.
  */
 export function AnalyticsRoot() {
   const auth = useAuth();
+  const { choice } = useAnalyticsChoice();
   const audience = auth.status === "loading" ? "pending" : auth.status === "authenticated" && auth.scope === "admin" ? "admin" : "visitor";
+  const signedIn = auth.status === "authenticated";
+  const onAccount = signedIn ? accountChoice(auth.user.analytics) : null;
+  const refresh = auth.refresh;
 
   useEffect(() => {
     setAudience(audience);
   }, [audience]);
 
   useEffect(() => {
+    if (!signedIn) return;
+    if (onAccount) {
+      setChoice(onAccount);
+      return;
+    }
+    const mine = choiceToStore(onAccount, currentChoice());
+    if (!mine) return;
+    let cancelled = false;
+    void saveAnalyticsChoice(mine).then((result) => {
+      if (result.ok && !cancelled) void refresh();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [signedIn, onAccount, refresh]);
+
+  useEffect(() => {
     if (!measurementAllowed()) return;
     // Keep the landing page's campaign before the address changes (API 0.58.0).
     currentCampaign();
     return observeImpressions();
-  }, []);
+    // Start or stop watching when the visitor changes their mind.
+  }, [choice]);
 
-  return null;
+  return <AnalyticsNotice />;
 }
 
 /** Records `listing_detail_view` once per listing per page view. Renders nothing. */

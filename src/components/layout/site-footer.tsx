@@ -159,11 +159,19 @@ export function SiteFooter() {
                   </li>
                   {/* What the listing figures mean sits beside the Privacy Policy, which describes what is collected for them. */}
                   {document.key === "privacyPolicy" && (
-                    <li>
-                      <Link href="/analytics-definitions" className={linkClass}>
-                        How we count views
-                      </Link>
-                    </li>
+                    <>
+                      <li>
+                        <Link href="/analytics-definitions" className={linkClass}>
+                          How we count views
+                        </Link>
+                      </li>
+                      {/* The visitor's own choice about that counting (API 0.80.0). */}
+                      <li>
+                        <Link href="/analytics-choice" className={linkClass}>
+                          Counting my visits
+                        </Link>
+                      </li>
+                    </>
                   )}
                 </Fragment>
               ))}

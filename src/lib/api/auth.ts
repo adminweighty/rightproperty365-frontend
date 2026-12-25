@@ -81,6 +81,8 @@ export type User = {
   memberships: Membership[];
   /** The display zone (API 0.62.0). Optional: older API builds do not send it (market time). */
   time_zone?: TimeZoneSetting;
+  /** The person's own analytics choice (API 0.80.0); both null until they choose. Optional: older API builds do not send it. */
+  analytics?: { choice: "ALLOWED" | "REFUSED" | null; updated_at: string | null };
 };
 
 /**
