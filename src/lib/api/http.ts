@@ -1,4 +1,5 @@
 import { env } from "@/lib/env";
+import { languageHeader } from "@/lib/languages";
 import { scanErrorMessage } from "@/lib/file-scan";
 
 /**
@@ -52,7 +53,10 @@ function retryAfterSeconds(value: string | null): number | undefined {
 }
 
 export async function apiFetch<T>(path: string, options: Options = {}): Promise<ApiResult<T>> {
-  const { method = "GET", body, headers = {}, cache, keepalive } = options;
+  const { method = "GET", body, cache, keepalive } = options;
+  // The language the visitor chose (BR-020), when there is more than one to choose from.
+  const language = typeof document === "undefined" ? null : languageHeader(document.cookie);
+  const headers = language ? { "Accept-Language": language, ...options.headers } : (options.headers ?? {});
 
   let response: Response;
   try {

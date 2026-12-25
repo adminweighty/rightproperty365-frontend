@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { AppLinks } from "@/components/layout/app-links";
+import { LanguageSwitch } from "@/components/layout/language-switch";
 import { Logo } from "@/components/layout/logo";
 import type { NavItem } from "@/components/layout/nav-items";
 import { RENTALS_LABEL, RENTALS_PATH, VENUES_PATH, directoryKindPath } from "@/lib/tradesmen";
@@ -138,6 +139,10 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-line">
         <Container className="py-3">
+          {/* Drawn only when the API lists more than one language (BR-020). */}
+          <ApiBoundary fallback={null}>
+            <LanguageSwitch />
+          </ApiBoundary>
           <nav aria-label="Help and legal">
             <ul className="flex flex-col gap-x-6 sm:flex-row sm:flex-wrap">
               <li>

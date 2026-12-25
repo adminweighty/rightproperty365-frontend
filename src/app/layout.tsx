@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Geist_Mono, Inter } from "next/font/google";
 import { AnalyticsRoot } from "@/components/analytics/analytics-root";
+import { getLanguages } from "@/lib/api/server/languages";
+import { apiAtBuild } from "@/lib/api/server/load";
+import { pageLanguage, SITE_LANGUAGE } from "@/lib/languages";
 import { NotificationsProvider } from "@/components/account/notifications-provider";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { NavProgress } from "@/components/layout/nav-progress";
@@ -46,10 +49,24 @@ export const viewport: Viewport = {
   colorScheme: "light",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+/**
+ * The language of the page (BR-020): the API's default language. A build
+ * without the API, or an API that cannot be reached, is English, which is
+ * what the site is written in.
+ */
+async function siteLanguage(): Promise<string> {
+  if (!apiAtBuild) return SITE_LANGUAGE;
+  try {
+    return pageLanguage(await getLanguages());
+  } catch {
+    return SITE_LANGUAGE;
+  }
+}
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang={await siteLanguage()}
       className={`${sans.variable} ${mono.variable} h-full antialiased`}
     >
       <head>
