@@ -206,3 +206,17 @@ test("usageMeter speaks of the advertiser to an administrator", () => {
   assert.match(over.explanation, /^They have more live listings than their package allows/);
   assert.match(over.explanation, /they archive them/);
 });
+
+test("usageMeter: with a hide date the grace period is explained, and hidden listings are named", () => {
+  const meter = usageMeter({ basis: "ASSIGNED", package: { name: "Starter" }, limit: 20, used: 23, hide_on: "2027-01-08T10:00:00Z", hidden: 0 });
+  assert.match(meter.explanation, /All of them stay public until 8 Jan 2027/);
+  assert.match(meter.explanation, /the 3 over it/);
+  assert.match(meter.explanation, /Nothing is deleted/);
+  assert.doesNotMatch(meter.explanation, /already live stay live/);
+
+  const after = usageMeter({ basis: "ASSIGNED", package: { name: "Starter" }, limit: 20, used: 20, hide_on: null, hidden: 3 });
+  assert.equal(after.state, "full");
+  assert.match(after.explanation, /3 listings are hidden from the public/);
+  const one = usageMeter({ basis: "ASSIGNED", package: { name: "Starter" }, limit: 20, used: 5, hidden: 1 });
+  assert.equal(one.explanation, "1 listing is hidden from the public because the account was over its limit. Nothing was deleted: it comes back as soon as there is room.");
+});

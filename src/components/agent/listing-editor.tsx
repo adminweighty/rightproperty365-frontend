@@ -741,6 +741,13 @@ function Editor({ listingId, lists }: Props) {
         )}
       </div>
       <h1 className="mt-2 text-3xl md:text-4xl">{title}</h1>
+      {listing.quota_hidden && (
+        <p className="mt-2 rounded-md bg-warning-soft p-3 text-sm text-ink">
+          <span className="font-medium text-warning">Hidden from the public. </span>
+          Your account has more active listings than its package allows, so this one is not shown. Nothing was deleted: it comes
+          back as soon as there is room. Archive a listing you no longer need, or move to a larger package.
+        </p>
+      )}
       {listing.public && (
         <Link
           href={`/listings/${listing.slug}`}

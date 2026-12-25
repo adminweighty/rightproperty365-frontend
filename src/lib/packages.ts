@@ -122,6 +122,10 @@ export type UsageLike = {
   limit: number | null;
   used: number;
   grace_until?: string | null;
+  /** When the listings over the limit are hidden if the account is still over (API 0.74.0). */
+  hide_on?: string | null;
+  /** How many listings are hidden now for being over the limit; they are not in `used`. */
+  hidden?: number;
 };
 
 export type UsageMeter = {
@@ -176,9 +180,17 @@ export function usageMeter(usage: UsageLike, audience: "advertiser" | "admin" = 
     explanation = `${they} are at the limit of ${name}. ${they} can still submit listings, but new ones can only go live when a live listing is archived or expires.`;
   } else if (state === "over") {
     const by = usage.grace_until ? ` If nothing changes, that will be by ${formatUtcDay(usage.grace_until)}.` : "";
-    explanation = `${they} have more live listings than ${name} allows, because the limit was lowered or a package ended. The listings already live stay live until they expire or ${their} archive them. New listings can go live once fewer than ${limit} are live.${by}`;
+    explanation = usage.hide_on
+      ? // The grace period (API 0.74.0): everything stays public until the date, then the ones over the limit are hidden.
+        `${they} have more live listings than ${name} allows, because the limit was lowered or a package ended. All of them stay public until ${formatUtcDay(usage.hide_on)}. If ${their} are still over the limit then, the ${over} over it (paused ones first, then the ones published longest ago) are hidden from the public until there is room. Nothing is deleted. Archive listings or move to a larger package to keep them all public.`
+      : `${they} have more live listings than ${name} allows, because the limit was lowered or a package ended. The listings already live stay live until they expire or ${their} archive them. New listings can go live once fewer than ${limit} are live.${by}`;
   } else if (state === "near") {
     explanation = `${they} are close to the limit of ${name}.`;
+  }
+  const hidden = Math.max(0, Math.floor(usage.hidden ?? 0));
+  if (hidden > 0) {
+    const note = `${hidden} listing${hidden === 1 ? " is" : "s are"} hidden from the public because the account was over its limit. Nothing was deleted: ${hidden === 1 ? "it comes" : "they come"} back as soon as there is room.`;
+    explanation = explanation ? `${explanation} ${note}` : note;
   }
   return {
     percent,

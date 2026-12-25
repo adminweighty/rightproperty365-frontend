@@ -41,6 +41,10 @@ export type MarketUsage = {
   over_limit: boolean;
   over_by: number;
   grace_until: string | null;
+  /** While over the limit: when the listings over it are hidden if nothing changes (API 0.74.0). */
+  hide_on?: string | null;
+  /** Listings hidden now for being over the limit (API 0.74.0); not counted in `used`. */
+  hidden?: number;
   message: string;
 };
 

@@ -156,6 +156,12 @@ export type ManagedListing = {
   package_usage?: MarketUsage | null;
   quota_warning?: string | null;
   /**
+   * True while the listing is kept out of public view because the account is
+   * over its package's limit and the grace period is over (API 0.74.0). The
+   * status is unchanged; it comes back when there is room.
+   */
+  quota_hidden?: boolean;
+  /**
    * API 0.45.0: the publication period. Null for a listing that was never published; while a relist waits
    * for review, the last period with `state: "EXPIRED"`. Optional for older API builds (see `expiryOf`).
    */

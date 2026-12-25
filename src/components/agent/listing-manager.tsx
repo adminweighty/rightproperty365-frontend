@@ -215,6 +215,13 @@ function Row({
               : `${listing.completeness.missing.length} things are still needed before it can be submitted.`}
           </p>
         )}
+        {listing?.quota_hidden && (
+          <p className="mt-2 rounded-md bg-warning-soft p-3 text-sm text-ink">
+            <span className="font-medium text-warning">Hidden from the public. </span>
+            Your account has more active listings than its package allows, so this one is not shown. Nothing was deleted: it comes
+            back as soon as there is room. Archive a listing you no longer need, or move to a larger package.
+          </p>
+        )}
         {listing?.quota_warning && (
           <p className="mt-2 rounded-md bg-warning-soft p-3 text-sm text-ink">
             <span className="font-medium text-warning">Package full. </span>
