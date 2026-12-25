@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
-import { PHASE_PRODUCTION_BUILD } from "next/constants";
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants";
+import { securityHeaders } from "./src/lib/security-headers";
 
 /**
  * Whether the API answers when `next build` starts (README, "Builds and the
@@ -37,19 +38,15 @@ function isTestSite(): boolean {
   }
 }
 
-const securityHeaders = [
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "DENY" },
-  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
-  // Frames only (API 0.28.0): the YouTube player of a listing's video tour is
-  // the one thing the site frames. There is no site-wide CSP; this sets only
-  // `frame-src`, so scripts, styles, images and workers are not restricted by
-  // it. A new embed (a map, a document viewer in a frame) must add its origin
-  // here. PDFs open in a new tab from a blob: URL, which is not a frame.
-  // Map tiles (Leaflet, API 0.29.0) are plain images and need no frame.
-  { key: "Content-Security-Policy", value: "frame-src https://www.youtube-nocookie.com https://www.youtube.com" },
-];
+// The security headers (src/lib/security-headers.ts): a Content-Security-Policy
+// for the whole site, HSTS for an https site, and the older headers.
+const headersFor = (phase: string) =>
+  securityHeaders({
+    siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+    apiUrl: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080",
+    dev: phase === PHASE_DEVELOPMENT_SERVER,
+    extraConnect: process.env.CSP_CONNECT_SRC,
+  });
 
 const nextConfig = async (phase: string): Promise<NextConfig> => ({
   env: { RP_API_AT_BUILD: (await apiAnswersAtBuild(phase)) ? "1" : "0" },
@@ -105,8 +102,8 @@ const nextConfig = async (phase: string): Promise<NextConfig> => ({
     // page's own robots metadata says. Same rule as `env.testSite` in
     // src/lib/env.ts.
     const headers = isTestSite()
-      ? [...securityHeaders, { key: "X-Robots-Tag", value: "noindex, nofollow" }]
-      : securityHeaders;
+      ? [...headersFor(phase), { key: "X-Robots-Tag", value: "noindex, nofollow" }]
+      : headersFor(phase);
     return [{ source: "/:path*", headers }];
   },
 });

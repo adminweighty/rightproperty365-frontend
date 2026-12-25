@@ -108,8 +108,21 @@ Listings can carry a pin (API 0.29.0): `location` on the listing page and every 
 - **Which tiles:** `env.map` in `src/lib/env.ts` (`mapTiles` in `src/lib/map.ts`, checked by `npm test`). A tile URL always wins. Without one, OpenStreetMap's public tiles are used unless this is a production site: a production build (`NODE_ENV=production`) that is not a test site (`NEXT_PUBLIC_TEST_SITE`, or a `staging.` host) and not served from `localhost`. A production site with no tile URL shows no map anywhere. The values are compiled in at build time, like every `NEXT_PUBLIC_*` value.
 - **Where:** a List / Map toggle on `/listings` (`view=map`, with "Search this area" writing `bbox`); a small map under the address of a listing; "Location on the map" in the listing editor; the proposed and public pin side by side in the admin listing review.
 - **Approximate locations:** the API rounds an APPROXIMATE listing's public position to 2 decimals (about 1 km) and the site draws a circle for it, never a pin.
-- **Headers:** Leaflet draws tiles as plain images and uses no frames, and the site's `Content-Security-Policy` sets only `frame-src`, so nothing needs allowing for the tile host. If an `img-src` policy is ever added, it must name the tile host.
+- **Headers:** Leaflet draws tiles as plain images and uses no frames. The site's `Content-Security-Policy` (`src/lib/security-headers.ts`) lets images load from any `https` address, so a tile host needs no entry; a tile host over plain `http` would need one.
 - **Not done:** the API does not check that a pin lies inside the listing's country (a follow-up there), and a map search cannot cross the antimeridian.
+
+## Security headers and the health route
+
+`next.config.ts` sends the headers built in `src/lib/security-headers.ts` on every page (tested in `scripts/security-headers.test.mjs`):
+
+- **Content-Security-Policy** for the whole site. Scripts, styles and fonts come from this site only (inline ones are allowed: pages are prerendered, so there are no nonces). The browser may connect to this site, the API (`NEXT_PUBLIC_API_URL`) and Amazon S3 (`https://*.amazonaws.com`: uploads go straight to the bucket). Images and media load from any `https` address (bucket photos, map tiles, video thumbnails). The only frame is the YouTube player. Nobody may frame the site.
+- **Storage that is not Amazon S3:** set `CSP_CONNECT_SRC` at build time to its origin (space separated for several), or uploads are blocked by the browser.
+- **Strict-Transport-Security** (one year, this host only) when `NEXT_PUBLIC_SITE_URL` is `https`.
+- The maintenance page is sent by `src/proxy.ts` and carries its own, tighter set.
+
+A new embed, script host or storage host must be added to `src/lib/security-headers.ts`.
+
+`GET /api/healthz` answers `200 {"status":"ok"}` while the web server runs. It reads nothing else, and the maintenance proxy leaves `/api/` alone, so it is the address for liveness and readiness probes.
 
 ## Builds and the API
 

@@ -21,6 +21,8 @@ ARG NEXT_PUBLIC_MAINTENANCE_UNTIL
 # Optional: map tiles and their credit. Without a tile URL a production image has no maps.
 ARG NEXT_PUBLIC_MAP_TILE_URL
 ARG NEXT_PUBLIC_MAP_ATTRIBUTION
+# Optional: origins the browser may also connect to, for storage that is not Amazon S3 (README, "Security headers").
+ARG CSP_CONNECT_SRC
 # Listings, directory and reference data are read from the API by the server.
 # If the API answers during the build (API_URL, else NEXT_PUBLIC_API_URL),
 # pages are prerendered with its data. If it does not, or BUILD_WITHOUT_API=1,
@@ -32,6 +34,7 @@ ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
     NEXT_PUBLIC_TEST_SITE=${NEXT_PUBLIC_TEST_SITE} \
     NEXT_PUBLIC_MAINTENANCE_UNTIL=${NEXT_PUBLIC_MAINTENANCE_UNTIL} \
     NEXT_PUBLIC_MAP_TILE_URL=${NEXT_PUBLIC_MAP_TILE_URL} \
+    CSP_CONNECT_SRC=${CSP_CONNECT_SRC} \
     NEXT_PUBLIC_MAP_ATTRIBUTION=${NEXT_PUBLIC_MAP_ATTRIBUTION} \
     API_URL=${API_URL} \
     BUILD_WITHOUT_API=${BUILD_WITHOUT_API}

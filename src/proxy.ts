@@ -5,6 +5,7 @@ import {
   retryAfterSeconds,
   siteUnderMaintenance,
 } from "@/lib/site-maintenance";
+import { maintenanceHeaders } from "@/lib/security-headers";
 
 /**
  * Maintenance mode (src/lib/site-maintenance.ts). While it is on, every page
@@ -34,12 +35,15 @@ export function proxy() {
       "Retry-After": String(retryAfterSeconds(endsAt, Date.now())),
       "Cache-Control": "no-store",
       "X-Robots-Tag": "noindex, nofollow",
+      // This answer does not pass through the headers of next.config.ts.
+      ...Object.fromEntries(maintenanceHeaders(process.env.NEXT_PUBLIC_SITE_URL ?? "").map(({ key, value }) => [key, value])),
     },
   });
 }
 
 export const config = {
-  // Pages only: the build's own files, API routes, the app-link files and
+  // Pages only: the build's own files, API routes (so /api/healthz answers
+  // during maintenance and the pods stay in service), the app-link files and
   // files with an extension (icons, images, the web manifest) are left alone.
   matcher: ["/((?!api/|_next/|\\.well-known/|.*\\.[a-zA-Z0-9]+$).*)"],
 };
