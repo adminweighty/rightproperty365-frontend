@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { CreateContactButton } from "@/components/agent/contacts/create-contact-button";
 import { stageTones } from "@/components/agent/request-inbox";
+import { RequestViewing } from "@/components/agent/request-viewing";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { BackLink, formatWhen, LoadError, LoadingBlock } from "@/components/portal/portal-ui";
 import { Conversation } from "@/components/requests/conversation";
@@ -516,6 +517,10 @@ function Detail({ id, typeLabels, contactMethodLabels }: { id: string; typeLabel
         <div className="space-y-8">
           <Card>
             <StageControl request={request} onChanged={setRequest} onConflict={reload} />
+          </Card>
+
+          <Card>
+            <RequestViewing requestId={request.request_id} onProposed={reload} />
           </Card>
 
           {(request.can_assign || request.assigned_to) && (

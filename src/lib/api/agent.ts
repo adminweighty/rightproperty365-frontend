@@ -1,3 +1,4 @@
+import type { ReceivedAppointment } from "@/lib/api/appointments";
 import { apiFetch } from "@/lib/api/http";
 import type { ContactMethod, RequestType } from "@/lib/api/property-requests";
 
@@ -175,6 +176,27 @@ export const moveAgentPropertyRequest = (id: string, stage: LeadStage) =>
     method: "PATCH",
     body: { stage },
   });
+
+/** The viewing of a request (API 0.77.0, FR-063): its appointment, or whether a time can be proposed. */
+export type RequestViewing = {
+  appointment: ReceivedAppointment | null;
+  can_propose: boolean;
+  /** REQUEST_HAS_APPOINTMENT, CUSTOMER_HAS_NO_ACCOUNT or REQUEST_CLOSED; null when a time can be proposed. */
+  reason: string | null;
+  /** The market's IANA zone: the proposed time is entered in it. */
+  timezone: string;
+};
+
+export const getRequestViewing = (id: string) => apiFetch<RequestViewing>(`/v1/agent/property-requests/${id}/viewing`);
+
+/**
+ * Proposes a time for a request that has no appointment. The customer is
+ * emailed and accepts, proposes another time or declines from their
+ * appointments. 409 REQUEST_HAS_APPOINTMENT, CUSTOMER_HAS_NO_ACCOUNT or
+ * REQUEST_CLOSED.
+ */
+export const proposeRequestViewing = (id: string, body: { start_utc: string; location_note?: string; note?: string }) =>
+  apiFetch<RequestViewing>(`/v1/agent/property-requests/${id}/viewing`, { method: "POST", body });
 
 /**
  * Gives the request to a member (an ACTIVE OWNER, MANAGER or AGENT of the
