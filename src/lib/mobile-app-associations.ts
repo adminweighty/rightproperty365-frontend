@@ -34,6 +34,13 @@ export const APP_LINK_PATHS = [
   // The development showcase (mobile 46d1072): the list and /developments/{market}/{slug}.
   "/developments",
   "/developments/*",
+  // Claimed by the app's manifest (mobile a691c57, f220b52): the email-change
+  // link, the two directories (filters are query parameters) and the price list.
+  "/confirm-email-change",
+  "/tradesmen",
+  "/venues",
+  "/pricing",
+  "/pricing/*",
 ] as const;
 
 /** A SHA-256 certificate fingerprint as keytool and Play Console print it: 32 bytes of hex, colon-separated. */
