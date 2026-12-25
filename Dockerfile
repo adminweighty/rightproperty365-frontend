@@ -16,6 +16,8 @@ ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_SITE_URL
 # Optional: 1 or 0 to force the test-site banner on or off (see .env.example).
 ARG NEXT_PUBLIC_TEST_SITE
+# Optional: puts the whole site under maintenance, counting down to this time (see .env.example).
+ARG NEXT_PUBLIC_MAINTENANCE_UNTIL
 # Optional: map tiles and their credit. Without a tile URL a production image has no maps.
 ARG NEXT_PUBLIC_MAP_TILE_URL
 ARG NEXT_PUBLIC_MAP_ATTRIBUTION
@@ -28,6 +30,7 @@ ARG BUILD_WITHOUT_API
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
     NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL} \
     NEXT_PUBLIC_TEST_SITE=${NEXT_PUBLIC_TEST_SITE} \
+    NEXT_PUBLIC_MAINTENANCE_UNTIL=${NEXT_PUBLIC_MAINTENANCE_UNTIL} \
     NEXT_PUBLIC_MAP_TILE_URL=${NEXT_PUBLIC_MAP_TILE_URL} \
     NEXT_PUBLIC_MAP_ATTRIBUTION=${NEXT_PUBLIC_MAP_ATTRIBUTION} \
     API_URL=${API_URL} \

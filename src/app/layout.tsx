@@ -57,6 +57,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <link rel="preconnect" href={env.apiUrl} />
       </head>
       <body className="flex min-h-full flex-col">
+        {/* Under maintenance every address shows one page: no header, footer, sign-in or API calls. */}
+        {env.maintenance ? children : (
         <AuthProvider>
           {/* The saved hearts are read in the browser, so cached pages stay the same for everyone. */}
           <SavedListingsProvider>
@@ -84,6 +86,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </NotificationsProvider>
           </SavedListingsProvider>
         </AuthProvider>
+        )}
       </body>
     </html>
   );

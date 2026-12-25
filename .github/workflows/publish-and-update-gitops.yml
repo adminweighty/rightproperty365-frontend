@@ -41,6 +41,11 @@ jobs:
       # NEXT_PUBLIC_API_URL / NEXT_PUBLIC_SITE_URL in GitHub if the hosts change.
       NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || (github.ref == 'refs/heads/production' && 'https://api.rightproperty365.com' || 'https://staging-api.rightproperty365.com') }}
       NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || (github.ref == 'refs/heads/production' && 'https://rightproperty365.com' || 'https://staging.rightproperty365.com') }}
+      # Maintenance mode (src/lib/site-maintenance.ts). While a value is set the
+      # whole site shows the maintenance page, counting down to that time.
+      # Staging only: production is never put under maintenance from here.
+      # To reopen staging, empty the staging value below and push.
+      NEXT_PUBLIC_MAINTENANCE_UNTIL: ${{ github.ref == 'refs/heads/production' && '' || '2027-01-04T08:00:00+02:00' }}
     steps:
       - name: Validate component and calculate image
         id: config
@@ -81,6 +86,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_URL=${{ env.NEXT_PUBLIC_API_URL }}
             NEXT_PUBLIC_SITE_URL=${{ env.NEXT_PUBLIC_SITE_URL }}
+            NEXT_PUBLIC_MAINTENANCE_UNTIL=${{ env.NEXT_PUBLIC_MAINTENANCE_UNTIL }}
       - name: Checkout GitOps repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
