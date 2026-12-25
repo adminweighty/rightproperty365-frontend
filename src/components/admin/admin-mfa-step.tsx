@@ -25,6 +25,8 @@ type Props = {
   onSignedIn: (session: SessionResponse) => void;
   /** The challenge ended (expired, or locked after too many wrong codes). */
   onStartAgain: (message: string) => void;
+  /** Which sign-in this is: the administrators' (default) or everybody else's (API 0.79.0). */
+  scope?: "admin" | "customer";
 };
 
 const words: Record<MfaMethod, { heading: string; intro: string; label: string; hint: string; other: string }> = {
@@ -49,7 +51,7 @@ const words: Record<MfaMethod, { heading: string; intro: string; label: string; 
  * from the authenticator app, or one of the recovery codes. Focus moves to
  * the field when the step opens and when the kind of code changes.
  */
-export function AdminMfaStep({ challengeId, method, onSwitchMethod, onSignedIn, onStartAgain }: Props) {
+export function AdminMfaStep({ challengeId, method, onSwitchMethod, onSignedIn, onStartAgain, scope = "admin" }: Props) {
   const id = method === "totp" ? "admin-mfa-code" : "admin-mfa-recovery";
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | undefined>();
@@ -82,6 +84,7 @@ export function AdminMfaStep({ challengeId, method, onSwitchMethod, onSignedIn, 
     const result = await submitSignInMfa(
       challengeId,
       method === "totp" ? { code: normaliseCode(raw) } : { recovery_code: normaliseRecoveryCode(raw) },
+      scope,
     );
     setPending(false);
     if (result.ok) {
@@ -163,7 +166,9 @@ export function AdminMfaStep({ challengeId, method, onSwitchMethod, onSignedIn, 
       </button>
 
       <p className="text-sm leading-relaxed text-muted">
-        Lost your phone and your recovery codes? Ask a Super Administrator to reset your two-step sign-in.
+        {scope === "admin"
+          ? "Lost your phone and your recovery codes? Ask a Super Administrator to reset your two-step sign-in."
+          : "Lost your phone and your recovery codes? Contact support: once they have checked it is you, they can reset your two-step sign-in."}
       </p>
 
       <button

@@ -6,6 +6,7 @@ import { AdminGate } from "@/components/admin/admin-gate";
 import { MfaQr } from "@/components/admin/mfa-qr";
 import { RecoveryCodesPanel } from "@/components/admin/recovery-codes-panel";
 import { useAuth } from "@/components/auth/auth-provider";
+import { RequireAuth } from "@/components/auth/require-auth";
 import { BackLink, formatWhen, LoadingBlock } from "@/components/portal/portal-ui";
 import { useApi } from "@/components/portal/use-api";
 import { Alert } from "@/components/ui/alert";
@@ -17,11 +18,9 @@ import { CodeBoxes } from "@/components/ui/code-boxes";
 import { Field } from "@/components/ui/field";
 import { formatSecret, normaliseCode, totpCodeProblem } from "@/lib/admin-mfa";
 import {
-  confirmTotp,
-  getMfaStatus,
-  regenerateRecoveryCodes,
-  removeTotp,
-  setupTotp,
+  accountMfaApi,
+  adminMfaApi,
+  type MfaApi,
   type MfaStatus,
   type TotpSetup,
 } from "@/lib/api/admin-mfa";
@@ -83,7 +82,7 @@ function CodeField({
   );
 }
 
-function StatusCard({ status }: { status: MfaStatus }) {
+function StatusCard({ status, account }: { status: MfaStatus; account: boolean }) {
   return (
     <section aria-labelledby="mfa-status">
       <Card>
@@ -115,10 +114,12 @@ function StatusCard({ status }: { status: MfaStatus }) {
               </dd>
             </div>
           )}
-          <div className="grid gap-1 py-2 sm:grid-cols-[14rem_1fr] sm:gap-4">
-            <dt className="text-sm text-muted">Required for administrators</dt>
-            <dd className="text-ink">{status.required ? "Yes" : "No"}</dd>
-          </div>
+          {!account && (
+            <div className="grid gap-1 py-2 sm:grid-cols-[14rem_1fr] sm:gap-4">
+              <dt className="text-sm text-muted">Required for administrators</dt>
+              <dd className="text-ink">{status.required ? "Yes" : "No"}</dd>
+            </div>
+          )}
         </dl>
       </Card>
     </section>
@@ -127,10 +128,12 @@ function StatusCard({ status }: { status: MfaStatus }) {
 
 function SetupPanel({
   setup,
+  confirm,
   onConfirmed,
   onRestart,
 }: {
   setup: TotpSetup;
+  confirm: MfaApi["confirm"];
   onConfirmed: (codes: string[], status: MfaStatus) => void;
   onRestart: (message: string) => void;
 }) {
@@ -158,7 +161,7 @@ function SetupPanel({
     }
     setError(undefined);
     setPending(true);
-    const result = await confirmTotp(normaliseCode(raw));
+    const result = await confirm(normaliseCode(raw));
     setPending(false);
     if (result.ok) {
       onConfirmed(result.data.recovery_codes, result.data.mfa);
@@ -245,11 +248,16 @@ function SetupPanel({
 
 type Dialog = "regenerate" | "remove" | null;
 
-function Security({ me }: { me: User }) {
+/**
+ * The page for one's own two-step sign-in. `account` is everybody who is not
+ * an administrator (API 0.79.0): opt-in, never required, reached from
+ * `/account/security`.
+ */
+function Security({ me, api, account = false }: { me: User; api: MfaApi; account?: boolean }) {
   const router = useRouter();
-  const required = useSearchParams().get("required") === "1";
+  const required = useSearchParams().get("required") === "1" && !account;
   const { mfaEnrolmentRequired, refresh } = useAuth();
-  const { state, reload, replace } = useApi(getMfaStatus);
+  const { state, reload, replace } = useApi(api.status);
   const [view, setView] = useState<View>({ kind: "status" });
   const [notice, setNotice] = useState<Notice | null>(null);
   const [starting, setStarting] = useState(false);
@@ -277,12 +285,12 @@ function Security({ me }: { me: User }) {
     );
   }
   const status = state.status === "ready" ? state.data : null;
-  const restricted = required || mfaEnrolmentRequired;
+  const restricted = !account && (required || mfaEnrolmentRequired);
 
   async function start() {
     setStarting(true);
     setNotice(null);
-    const result = await setupTotp();
+    const result = await api.setup();
     setStarting(false);
     if (result.ok) {
       setView({ kind: "setup", setup: result.data });
@@ -312,7 +320,7 @@ function Security({ me }: { me: User }) {
     setDialogBusy(true);
     const code = normaliseCode(raw);
     if (dialog === "regenerate") {
-      const result = await regenerateRecoveryCodes(code);
+      const result = await api.regenerate(code);
       setDialogBusy(false);
       if (result.ok) {
         setDialog(null);
@@ -330,7 +338,7 @@ function Security({ me }: { me: User }) {
       setDialogError(failureMessage(result.failure));
       return;
     }
-    const result = await removeTotp(code);
+    const result = await api.remove(code);
     setDialogBusy(false);
     if (result.ok) {
       setDialog(null);
@@ -381,7 +389,7 @@ function Security({ me }: { me: User }) {
 
   return (
     <>
-      {!restricted && <BackLink href="/admin">Overview</BackLink>}
+      {!restricted && <BackLink href={account ? "/account/security" : "/admin"}>{account ? "Security" : "Overview"}</BackLink>}
       <h1 className="mt-2 text-3xl md:text-4xl">Two-step sign-in</h1>
       <p className="mt-2 max-w-2xl leading-relaxed text-muted">
         After your password and the emailed code, you also enter a code from an authenticator app on your phone. Someone who
@@ -402,11 +410,12 @@ function Security({ me }: { me: User }) {
       </div>
 
       <div className="mt-8 space-y-6">
-        {status && <StatusCard status={status} />}
+        {status && <StatusCard status={status} account={account} />}
 
         {view.kind === "setup" ? (
           <SetupPanel
             setup={view.setup}
+            confirm={api.confirm}
             onConfirmed={(codes, next) => {
               replace(next);
               setView({ kind: "codes", codes, fresh: "enrolled" });
@@ -501,5 +510,10 @@ function Security({ me }: { me: User }) {
 
 /** `/admin/security`: the signed-in administrator's own two-step sign-in. Open to an enrolment-only session. */
 export function AdminSecurity() {
-  return <AdminGate enrolment>{(me) => <Security me={me} />}</AdminGate>;
+  return <AdminGate enrolment>{(me) => <Security me={me} api={adminMfaApi} />}</AdminGate>;
+}
+
+/** `/account/security/two-step`: the same page for every other account (API 0.79.0, FR-001). */
+export function AccountTwoStep() {
+  return <RequireAuth>{(me) => <Security me={me} api={accountMfaApi} account />}</RequireAuth>;
 }

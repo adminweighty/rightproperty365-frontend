@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { authLinkClass } from "@/components/auth/auth-shell";
+import { AdminMfaStep } from "@/components/admin/admin-mfa-step";
 import { SignInCodeStep } from "@/components/auth/sign-in-code-step";
 import { useFieldErrors } from "@/components/auth/use-field-errors";
 import { Alert } from "@/components/ui/alert";
@@ -13,6 +14,7 @@ import { Field, fieldDescribedBy, Input } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
 import { login, resendVerification, type SessionResponse } from "@/lib/api/auth";
 import type { ApiFailure } from "@/lib/api/http";
+import type { MfaMethod } from "@/lib/admin-mfa";
 import { hasProblems, signInProblems } from "@/lib/auth-validation";
 import { landingPath } from "@/lib/portal";
 import { isSignInChallenge, type SignInChallenge } from "@/lib/sign-in-code";
@@ -23,7 +25,9 @@ const FIELDS = { email: "#email", password: "#password" };
 /**
  * Two steps: email and password, then the code we email (when the API asks
  * for one). An API without the code step answers the first step with the
- * session, and that is a successful sign-in too.
+ * session, and that is a successful sign-in too. An account that turned on
+ * two-step sign-in (API 0.79.0) has a third: its authenticator app or a
+ * recovery code.
  */
 export function SignInForm() {
   const router = useRouter();
@@ -36,6 +40,7 @@ export function SignInForm() {
   const [challenge, setChallenge] = useState<SignInChallenge | null>(null);
   const [email, setEmail] = useState("");
   const [startAgain, setStartAgain] = useState<string | null>(null);
+  const [mfa, setMfa] = useState<{ challengeId: string; method: MfaMethod } | null>(null);
   const returning = useRef(false);
   const { form, errors, show, onChange } = useFieldErrors(FIELDS);
 
@@ -80,17 +85,34 @@ export function SignInForm() {
     show(result.failure.fields ?? {});
   }
 
+  function backToStart(message?: string) {
+    returning.current = true;
+    setStartAgain(message ?? null);
+    setMfa(null);
+    setChallenge(null);
+  }
+
+  if (mfa) {
+    return (
+      <AdminMfaStep
+        scope="customer"
+        challengeId={mfa.challengeId}
+        method={mfa.method}
+        onSwitchMethod={(method) => setMfa({ challengeId: mfa.challengeId, method })}
+        onSignedIn={signedIn}
+        onStartAgain={backToStart}
+      />
+    );
+  }
+
   if (challenge) {
     return (
       <SignInCodeStep
         scope="customer"
         challenge={challenge}
         onSignedIn={signedIn}
-        onStartAgain={(message) => {
-          returning.current = true;
-          setStartAgain(message ?? null);
-          setChallenge(null);
-        }}
+        onMfaRequired={(next) => setMfa({ challengeId: next.challenge_id, method: "totp" })}
+        onStartAgain={backToStart}
       />
     );
   }

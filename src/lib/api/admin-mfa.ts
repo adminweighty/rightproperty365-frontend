@@ -49,8 +49,12 @@ export type AdminVerifyAnswer = SessionResponse | MfaChallenge;
  * `fields.code` or `fields.recovery_code`; 400 `CODE_EXPIRED` when the
  * challenge ended or locked after 5 wrong codes; 429 `RATE_LIMITED`.
  */
-export const submitSignInMfa = (challengeId: string, factor: { code: string } | { recovery_code: string }) =>
-  apiFetch<SessionResponse>("/v1/admin/auth/login/mfa", {
+export const submitSignInMfa = (
+  challengeId: string,
+  factor: { code: string } | { recovery_code: string },
+  scope: "admin" | "customer" = "admin",
+) =>
+  apiFetch<SessionResponse>(scope === "admin" ? "/v1/admin/auth/login/mfa" : "/v1/auth/login/mfa", {
     method: "POST",
     body: { challenge_id: challengeId, ...factor },
     cache: "no-store",
@@ -100,3 +104,36 @@ export const adminResetUserMfa = (userId: string, reason: string) =>
     method: "POST",
     body: { reason },
   });
+
+/** The routes that manage one's own authenticator: the same five under two addresses. */
+export type MfaApi = {
+  status: () => ReturnType<typeof getMfaStatus>;
+  setup: () => ReturnType<typeof setupTotp>;
+  confirm: (code: string) => ReturnType<typeof confirmTotp>;
+  regenerate: (code: string) => ReturnType<typeof regenerateRecoveryCodes>;
+  remove: (code: string) => ReturnType<typeof removeTotp>;
+};
+
+/** An administrator's own two-step sign-in (`/v1/admin/auth/mfa`). */
+export const adminMfaApi: MfaApi = {
+  status: getMfaStatus,
+  setup: setupTotp,
+  confirm: confirmTotp,
+  regenerate: regenerateRecoveryCodes,
+  remove: removeTotp,
+};
+
+const ME = "/v1/me/mfa";
+
+/**
+ * Two-step sign-in for every other account (API 0.79.0, FR-001): opt-in,
+ * the same bodies and answers as the administrators' routes.
+ */
+export const accountMfaApi: MfaApi = {
+  status: () => apiFetch<MfaStatus>(ME, { cache: "no-store" }),
+  setup: () => apiFetch<TotpSetup>(`${ME}/totp/setup`, { method: "POST", body: {}, cache: "no-store" }),
+  confirm: (code) => apiFetch<RecoveryCodes>(`${ME}/totp/confirm`, { method: "POST", body: { code }, cache: "no-store" }),
+  regenerate: (code) =>
+    apiFetch<RecoveryCodes>(`${ME}/recovery-codes/regenerate`, { method: "POST", body: { code }, cache: "no-store" }),
+  remove: (code) => apiFetch<null>(`${ME}/totp`, { method: "DELETE", body: { code }, cache: "no-store" }),
+};

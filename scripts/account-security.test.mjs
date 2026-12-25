@@ -1,7 +1,7 @@
 // Account security wording (API 0.50.0). Run with `npm test`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { deviceLine, revokedText, securityErrorText } from "../src/lib/account-security.ts";
+import { deviceLine, revokedText, securityErrorText, twoStepCodesText } from "../src/lib/account-security.ts";
 
 test("device lines", () => {
   const f = (iso) => `[${iso}]`;
@@ -19,4 +19,10 @@ test("errors", () => {
   assert.match(securityErrorText("INVALID_TOKEN"), /not valid any more/);
   assert.match(securityErrorText("PLATFORM_ACCOUNT"), /operator tool/);
   assert.equal(securityErrorText("OTHER"), null);
+});
+
+test("the security page says how many recovery codes are left (FR-001)", () => {
+  assert.equal(twoStepCodesText(10), "You have 10 of 10 recovery codes left.");
+  assert.match(twoStepCodesText(3), /make new ones soon/);
+  assert.match(twoStepCodesText(0), /no recovery codes left/);
 });

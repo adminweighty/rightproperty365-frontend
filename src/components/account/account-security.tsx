@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, Mail, MonitorSmartphone } from "lucide-react";
+import { KeyRound, Mail, MonitorSmartphone, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -8,13 +8,15 @@ import { RequireAuth } from "@/components/auth/require-auth";
 import { BackLink, formatWhen, LoadError, LoadingBlock } from "@/components/portal/portal-ui";
 import { useApi } from "@/components/portal/use-api";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, fieldDescribedBy, Input } from "@/components/ui/field";
 import { PasswordInput } from "@/components/ui/password-input";
+import { accountMfaApi } from "@/lib/api/admin-mfa";
 import type { ApiResult } from "@/lib/api/http";
 import { changePassword, listSessions, requestEmailChange, revokeOtherSessions, revokeSession } from "@/lib/api/security";
-import { deviceLine, revokedText, securityErrorText } from "@/lib/account-security";
+import { deviceLine, revokedText, securityErrorText, twoStepCodesText } from "@/lib/account-security";
 
 type Outcome = { tone: "success" | "danger"; text: string; traceId?: string } | null;
 
@@ -193,19 +195,50 @@ function EmailForm() {
   );
 }
 
+/** Two-step sign-in with an authenticator app (API 0.79.0): where it stands, and the page that manages it. */
+function TwoStep() {
+  const { state } = useApi(accountMfaApi.status);
+  const status = state.status === "ready" ? state.data : null;
+  return (
+    <section aria-labelledby="sec-two-step">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 id="sec-two-step" className="flex items-center gap-2 text-2xl">
+          <ShieldCheck className="size-5 text-primary-ink" aria-hidden="true" />
+          Two-step sign-in
+        </h2>
+        {status && <Badge tone={status.enrolled ? "success" : "neutral"}>{status.enrolled ? "On" : "Off"}</Badge>}
+      </div>
+      <p className="mt-2 max-w-2xl text-muted">
+        {status?.enrolled
+          ? `You also enter a code from your authenticator app each time you sign in. ${twoStepCodesText(status.recovery_codes_remaining)}`
+          : "Add a code from an authenticator app on your phone to your sign-in, so that someone who learns your password still cannot sign in as you. It is optional."}
+      </p>
+      {state.status === "error" && <p className="mt-2 text-sm text-muted">We could not load its status. You can still open the page.</p>}
+      <ButtonLink href="/account/security/two-step" variant="secondary" className="mt-4">
+        {status?.enrolled ? "Manage two-step sign-in" : "Set up two-step sign-in"}
+      </ButtonLink>
+    </section>
+  );
+}
+
 function Page() {
   const [version, setVersion] = useState(0);
   return (
     <>
       <BackLink href="/account">Your account</BackLink>
       <h1 className="mt-1 text-4xl">Security</h1>
-      <p className="mt-2 max-w-2xl text-muted">Your password, the devices signed in to your account, and your email address.</p>
+      <p className="mt-2 max-w-2xl text-muted">
+        Your password, two-step sign-in, the devices signed in to your account, and your email address.
+      </p>
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <Card>
           <PasswordForm onChanged={() => setVersion((v) => v + 1)} />
         </Card>
         <Card>
           <EmailForm />
+        </Card>
+        <Card className="lg:col-span-2">
+          <TwoStep />
         </Card>
         <Card className="lg:col-span-2">
           <Devices version={version} />

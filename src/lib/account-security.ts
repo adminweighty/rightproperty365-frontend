@@ -27,3 +27,10 @@ export function securityErrorText(code: string): string | null {
       return null;
   }
 }
+
+/** What the security page says about the recovery codes left (API 0.79.0). */
+export function twoStepCodesText(remaining: number): string {
+  if (remaining <= 0) return "You have no recovery codes left: make new ones now.";
+  if (remaining <= 3) return `You have ${remaining} of 10 recovery codes left: make new ones soon.`;
+  return `You have ${remaining} of 10 recovery codes left.`;
+}
