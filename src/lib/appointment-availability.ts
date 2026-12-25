@@ -18,6 +18,8 @@ export type AppointmentSettings = {
   lead_time_hours: number;
   horizon_days: number;
   max_per_day: number;
+  /** The most appointments one slot takes (API 0.81.0, FR-020). Optional: an older API does not send it (1). */
+  slot_capacity?: number;
   updated_at?: string | null;
 };
 
@@ -33,7 +35,27 @@ export type ConsultationService = {
   active?: boolean;
 };
 
-export type SlotDay = { date: string; slots: { start_utc: string; end_utc: string }[] };
+export type SlotDay = { date: string; slots: { start_utc: string; end_utc: string; remaining?: number }[] };
+
+/** The choices for "People per slot". */
+export const SLOT_CAPACITIES = [1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 50];
+
+/** The capacity to show and send: at least 1, whatever the API sent. */
+export function slotCapacity(s: Pick<AppointmentSettings, "slot_capacity">): number {
+  const n = Math.trunc(Number(s.slot_capacity));
+  return Number.isFinite(n) && n >= 1 ? Math.min(n, 50) : 1;
+}
+
+/** "One at a time" or "Up to 4 people". */
+export function slotCapacityText(n: number): string {
+  return n <= 1 ? "One at a time" : `Up to ${n} people`;
+}
+
+/** Under a slot that takes several people: "3 places left". Empty for an ordinary slot. */
+export function placesLeftText(remaining: number | undefined): string {
+  if (!remaining || remaining <= 1) return "";
+  return `${remaining} places left`;
+}
 
 /** GET /v1/appointments/slots. */
 export type SlotAnswer = {
@@ -131,6 +153,7 @@ export function settingsBody(s: AppointmentSettings): Omit<AppointmentSettings, 
     lead_time_hours: s.lead_time_hours,
     horizon_days: s.horizon_days,
     max_per_day: s.max_per_day,
+    slot_capacity: slotCapacity(s),
   };
 }
 

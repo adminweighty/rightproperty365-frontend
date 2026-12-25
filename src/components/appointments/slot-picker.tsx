@@ -11,6 +11,7 @@ import {
   firstOpenDay,
   minutesText,
   nextDate,
+  placesLeftText,
   slotTime,
   zoneName,
   type SlotAnswer,
@@ -129,6 +130,7 @@ export function SlotPicker({ target, value, onChange, serviceId, onServiceChange
                   )}
                 >
                   {slotTime(s.start_utc, zone)}
+                  {placesLeftText(s.remaining) && <span className="block text-xs font-normal">{placesLeftText(s.remaining)}</span>}
                 </button>
               );
             })}

@@ -33,7 +33,10 @@ import {
   minutesText,
   SERVICE_LENGTHS,
   settingsBody,
+  SLOT_CAPACITIES,
   SLOT_LENGTHS,
+  slotCapacity,
+  slotCapacityText,
   WEEKDAYS,
   type AppointmentSettings,
   type ConsultationService,
@@ -139,6 +142,15 @@ function HoursForm({ initial }: { initial: AppointmentSettings }) {
         {number("av-lead", "Notice needed", form.lead_time_hours, LEAD_TIMES, leadTimeText, "lead_time_hours")}
         {number("av-horizon", "Bookable ahead", form.horizon_days, HORIZONS, (n) => `${n} days`, "horizon_days")}
         {number("av-max", "Most appointments a day", form.max_per_day, [0, 1, 2, 3, 4, 5, 6, 8, 10, 12], (n) => (n === 0 ? "No limit" : String(n)), "max_per_day")}
+        {number(
+          "av-capacity",
+          "People per slot",
+          slotCapacity(form),
+          SLOT_CAPACITIES,
+          slotCapacityText,
+          "slot_capacity",
+          "More than one for group viewings: that many people can book the same time.",
+        )}
       </div>
 
       <fieldset className="min-w-0 border-t border-line pt-5">

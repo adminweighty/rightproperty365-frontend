@@ -10,7 +10,10 @@ import {
   leadTimeText,
   minutesText,
   nextDate,
+  placesLeftText,
   settingsBody,
+  slotCapacity,
+  slotCapacityText,
   slotTime,
   zoneName,
 } from "../src/lib/appointment-availability.ts";
@@ -64,4 +67,16 @@ test("slots in the market's zone", () => {
   assert.equal(firstOpenDay([{ date: "a", slots: [] }, { date: "b", slots: [{ start_utc: "", end_utc: "" }] }]), "b");
   assert.equal(firstOpenDay([{ date: "a", slots: [] }]), "a");
   assert.equal(firstOpenDay([]), null);
+});
+
+test("slot capacity: one by default, and what the slot says (FR-020)", () => {
+  assert.equal(slotCapacity({}), 1);
+  assert.equal(slotCapacity({ slot_capacity: 0 }), 1);
+  assert.equal(slotCapacity({ slot_capacity: 4 }), 4);
+  assert.equal(slotCapacity({ slot_capacity: 80 }), 50);
+  assert.equal(slotCapacityText(1), "One at a time");
+  assert.equal(slotCapacityText(4), "Up to 4 people");
+  assert.equal(placesLeftText(undefined), "");
+  assert.equal(placesLeftText(1), "");
+  assert.equal(placesLeftText(3), "3 places left");
 });
