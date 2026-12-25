@@ -215,6 +215,8 @@ export const AUDIT_ROLES: readonly PlatformRole[] = ["SUPER_ADMIN", "PLATFORM_AD
 export const FILE_SCAN_ROLES: readonly PlatformRole[] = ["SUPER_ADMIN", "PLATFORM_ADMIN"];
 /** Who may send a notification to everybody on the mobile app (API 0.65.0). */
 export const BROADCAST_ROLES: readonly PlatformRole[] = ["SUPER_ADMIN", "PLATFORM_ADMIN"];
+/** Notification delivery health (`GET /v1/admin/notifications/health`). */
+export const NOTIFICATION_HEALTH_ROLES: readonly PlatformRole[] = ["SUPER_ADMIN", "PLATFORM_ADMIN", "SUPPORT"];
 /** Email delivery figures and suppressions (API 0.59.0). */
 export const EMAIL_DELIVERY_ROLES: readonly PlatformRole[] = ["SUPER_ADMIN", "PLATFORM_ADMIN", "SUPPORT"];
 /** Read plans and subscriptions. */

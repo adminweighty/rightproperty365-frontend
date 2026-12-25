@@ -1,3 +1,5 @@
+import type { UnansweredPage } from "@/lib/unanswered-requests";
+import { readNotificationHealth, type NotificationHealth } from "@/lib/notification-health";
 import type { StageCount } from "@/lib/api/agent";
 import { apiFetch, type ApiResult } from "@/lib/api/http";
 import { readFileScanReport, type FileScanReport } from "@/lib/file-scan";
@@ -107,3 +109,13 @@ export async function getFileScans(): Promise<ApiResult<FileScanReport & { fetch
   const result = await apiFetch<unknown>("/v1/admin/file-scans", { cache: "no-store" });
   return result.ok ? { ...result, data: { ...readFileScanReport(result.data), fetchedAt: Date.now() } } : result;
 }
+
+/** Notification delivery health: counts by channel and result, what is stuck (FR-065). */
+export async function getNotificationHealth(): Promise<ApiResult<NotificationHealth>> {
+  const result = await apiFetch<unknown>("/v1/admin/notifications/health", { cache: "no-store" });
+  return result.ok ? { ...result, data: readNotificationHealth(result.data) } : result;
+}
+
+/** Routed requests nobody has answered for `minHours`, the longest waiting first (API 0.76.0). */
+export const listUnansweredRequests = (minHours: number, page: number) =>
+  apiFetch<UnansweredPage>(`/v1/admin/unanswered-requests?min_hours=${minHours}&page=${page}&page_size=20`, { cache: "no-store" });

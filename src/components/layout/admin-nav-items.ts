@@ -8,6 +8,7 @@ import {
   DEVELOPMENT_REVIEW_ROLES,
   EMAIL_DELIVERY_ROLES,
   FILE_SCAN_ROLES,
+  NOTIFICATION_HEALTH_ROLES,
   hasPlatformRole,
   LEASE_TEMPLATE_ROLES,
   LEGAL_ADMIN_ROLES,
@@ -47,6 +48,8 @@ const GROUPS: AdminNavGroup[] = [
       { href: "/admin/listing-reports", label: "Reported listings", roles: LISTING_REVIEW_ROLES },
       { href: "/admin/reviews", label: "Provider reviews", roles: REVIEW_MODERATION_ROLES },
       { href: "/admin/routing-exceptions", label: "Routing exceptions" },
+      // Routed requests with no reply; the holder is reminded, then the owners are told (API 0.76.0).
+      { href: "/admin/unanswered-requests", label: "Unanswered requests" },
     ],
   },
   {
@@ -93,6 +96,7 @@ const GROUPS: AdminNavGroup[] = [
       { href: "/admin/reports", label: "Reports", roles: REPORT_ROLES },
       { href: "/admin/analytics", label: "Analytics", roles: ANALYTICS_ROLES },
       { href: "/admin/email-deliveries", label: "Email delivery", roles: EMAIL_DELIVERY_ROLES },
+      { href: "/admin/notification-health", label: "Notification delivery", roles: NOTIFICATION_HEALTH_ROLES },
       { href: "/admin/file-scans", label: "Upload scanning", roles: FILE_SCAN_ROLES },
       { href: "/admin/audit", label: "Audit log", roles: AUDIT_ROLES },
     ],
