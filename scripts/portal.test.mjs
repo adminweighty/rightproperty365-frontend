@@ -102,6 +102,8 @@ test("counters for one stage or status open the filtered list", () => {
   assert.equal(counterHref({ key: "requests.new", target: "requests" }), "/agent/requests?stage=NEW_ENQUIRY");
   assert.equal(counterHref({ key: "requests.open", target: "requests" }), "/agent/requests");
   assert.equal(counterHref({ key: "my_requests.status.RESPONDED", target: "my_requests" }), "/account/requests?status=RESPONDED");
+  // FR-064: "Sent to agent or seller" is a status of its own.
+  assert.equal(counterHref({ key: "my_requests.status.SENT", target: "my_requests" }), "/account/requests?status=SENT");
   assert.equal(counterHref({ key: "requests.stage.NOT_A_STAGE", target: "requests" }), "/agent/requests");
   assert.equal(counterHref({ key: "listings.total", target: "listings" }), "/agent/listings");
   assert.equal(counterHref({ key: "listings.total", target: null }), null);

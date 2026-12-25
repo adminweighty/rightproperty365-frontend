@@ -60,7 +60,7 @@ export const LEAD_STAGES = [
 ] as const;
 
 /** What a customer is told about a request (`CustomerRequestStatus`). */
-export const CUSTOMER_REQUEST_STATUSES = ["RECEIVED", "IN_PROGRESS", "RESPONDED", "VIEWING_SCHEDULED", "CLOSED"] as const;
+export const CUSTOMER_REQUEST_STATUSES = ["RECEIVED", "SENT", "IN_PROGRESS", "RESPONDED", "VIEWING_SCHEDULED", "CLOSED"] as const;
 
 const isLeadStage = (value: string) => (LEAD_STAGES as readonly string[]).includes(value);
 const isCustomerStatus = (value: string) => (CUSTOMER_REQUEST_STATUSES as readonly string[]).includes(value);

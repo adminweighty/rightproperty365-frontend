@@ -22,7 +22,8 @@ const PATH = "/account/requests";
 
 /** What each status means for the customer, in one line. */
 const statusExplained: Record<string, string> = {
-  RECEIVED: "The advertiser has your request and has not answered yet.",
+  RECEIVED: "We have your request and are finding the right person to pass it to.",
+  SENT: "Your request has been sent on. They have not answered yet.",
   IN_PROGRESS: "The advertiser is working on your request.",
   RESPONDED: "The advertiser has been in touch. Check the conversation below, your email and your phone.",
   VIEWING_SCHEDULED: "A viewing has been arranged.",

@@ -55,6 +55,8 @@ export type RoutingException = {
   stay: { check_in: string; check_out: string; nights: number; guests: number } | null;
   created_at: string;
   state: "OPEN" | "RESOLVED";
+  /** API 0.78.0: "Unable to route" while open, "Dealt with" after. */
+  status_label?: string;
   resolved_at: string | null;
   resolution_note: string | null;
 };

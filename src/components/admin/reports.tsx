@@ -46,7 +46,7 @@ const SECTIONS: { key: SectionKey; title: string; groupLabel: string; intro: str
 
 const GROUP_WORDS: Record<string, string> = {
   NONE: "No role",
-  ROUTING_EXCEPTION: "Could not be sent to anyone",
+  ROUTING_EXCEPTION: "Unable to route",
   PENDING_REVIEW: "Waiting for review",
   CHANGES_REQUESTED: "Changes requested",
 };

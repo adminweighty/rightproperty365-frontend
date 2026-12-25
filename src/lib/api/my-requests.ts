@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/api/http";
  * handles the request. A request sent as a guest is not linked to an account.
  */
 
-export type CustomerRequestStatus = "RECEIVED" | "IN_PROGRESS" | "RESPONDED" | "VIEWING_SCHEDULED" | "CLOSED";
+export type CustomerRequestStatus = "RECEIVED" | "SENT" | "IN_PROGRESS" | "RESPONDED" | "VIEWING_SCHEDULED" | "CLOSED";
 
 export type CustomerPropertyRequest = {
   request_id: string;
@@ -70,6 +70,7 @@ export const replyOnMyPropertyRequest = (id: string, body: string) =>
 /** Badge tones for the customer statuses. The badge always carries the word too. */
 export const customerStatusTones: Record<string, "info" | "primary" | "success" | "accent" | "neutral"> = {
   RECEIVED: "info",
+  SENT: "info",
   IN_PROGRESS: "primary",
   RESPONDED: "success",
   VIEWING_SCHEDULED: "accent",

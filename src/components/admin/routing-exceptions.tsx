@@ -29,7 +29,7 @@ import { pageFrom } from "@/lib/request-filters";
 
 const PATH = "/admin/routing-exceptions";
 const STATES: { value: RoutingExceptionState; label: string }[] = [
-  { value: "OPEN", label: "Still open" },
+  { value: "OPEN", label: "Unable to route" },
   { value: "RESOLVED", label: "Dealt with" },
   { value: "ALL", label: "All" },
 ];
@@ -312,7 +312,7 @@ function List() {
                   <Card>
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone={item.state === "OPEN" ? "warning" : "success"}>
-                        {item.state === "OPEN" ? "Still open" : "Dealt with"}
+                        {item.status_label ?? (item.state === "OPEN" ? "Unable to route" : "Dealt with")}
                       </Badge>
                       <Badge>{titleFromCode(item.request_type)}</Badge>
                       <span className="font-mono text-xs text-subtle">{item.reference}</span>

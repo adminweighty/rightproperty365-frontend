@@ -265,7 +265,7 @@ function Sections({ data }: { data: AdminOverview }) {
                 <li><StatTile label="In the last 30 days" value={requests.last_30_days} /></li>
                 <li>
                   <StatTile
-                    label="Could not be sent, still open"
+                    label="Unable to route, still open"
                     value={requests.routing_exceptions.open}
                     emphasis
                     href="/admin/routing-exceptions"
@@ -273,7 +273,7 @@ function Sections({ data }: { data: AdminOverview }) {
                 </li>
                 <li>
                   <StatTile
-                    label="Could not be sent, dealt with"
+                    label="Unable to route, dealt with"
                     value={requests.routing_exceptions.resolved}
                     href="/admin/routing-exceptions?state=RESOLVED"
                   />
