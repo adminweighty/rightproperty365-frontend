@@ -280,6 +280,14 @@ function Detail({ id }: { id: string }) {
         </div>
       </div>
 
+      {invoice.automatic && invoice.status === "DRAFT" && (
+        <p className="mt-4 rounded-md bg-primary-soft p-3 text-sm text-ink">
+          <span className="font-medium">Drafted automatically. </span>
+          The subscription ends soon and nothing renews it yet, so this draft was prepared for you. Check the lines and the due date,
+          then issue it to send it to the payer, or discard it. A discarded draft is not prepared again.
+        </p>
+      )}
+
       <div aria-live="polite" className="mt-4">
         {outcome && <Alert tone={outcome.tone} title={outcome.text} traceId={outcome.traceId} />}
       </div>

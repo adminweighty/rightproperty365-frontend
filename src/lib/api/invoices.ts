@@ -77,6 +77,8 @@ export type InvoiceAction =
 
 export type AdminInvoice = Invoice & {
   created_by_name: string;
+  /** Drafted by the scheduled renewals, not by a person (API 0.75.0). */
+  automatic?: boolean;
   send_count: number;
   last_sent_at: string | null;
   payments: InvoicePayment[];
