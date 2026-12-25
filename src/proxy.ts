@@ -1,23 +1,41 @@
 import { NextResponse } from "next/server";
-import { maintenanceEndsAt, retryAfterSeconds, siteUnderMaintenance } from "@/lib/site-maintenance";
+import {
+  maintenanceEndsAt,
+  maintenancePageHtml,
+  retryAfterSeconds,
+  siteUnderMaintenance,
+} from "@/lib/site-maintenance";
 
 /**
  * Maintenance mode (src/lib/site-maintenance.ts). While it is on, every page
- * address shows the maintenance page and answers 503, so search engines and
- * monitors read it as temporary. The address in the browser does not change,
- * so a reload after maintenance opens the page the person asked for.
+ * address is answered here with the maintenance page and status 503, so no
+ * page of the site is reached and search engines and monitors read the
+ * closure as temporary. The address in the browser does not change, so a
+ * reload after maintenance opens the page the person asked for.
+ *
+ * The page is sent directly, not by a rewrite: behind the load balancer a
+ * rewrite to this site's own address is taken for another server.
  *
  * With maintenance off this does nothing.
  */
 const raw = process.env.NEXT_PUBLIC_MAINTENANCE_UNTIL;
+// Same rule as `env.testSite` in src/lib/env.ts, which this file cannot import.
+const flag = process.env.NEXT_PUBLIC_TEST_SITE;
+const testSite = flag === "1" || (flag !== "0" && /^https?:\/\/staging\./.test(process.env.NEXT_PUBLIC_SITE_URL ?? ""));
 
-export function proxy(request: Request) {
+export function proxy() {
   if (!siteUnderMaintenance(raw)) return NextResponse.next();
 
-  const response = NextResponse.rewrite(new URL("/maintenance", request.url), { status: 503 });
-  response.headers.set("Retry-After", String(retryAfterSeconds(maintenanceEndsAt(raw), Date.now())));
-  response.headers.set("Cache-Control", "no-store");
-  return response;
+  const endsAt = maintenanceEndsAt(raw);
+  return new NextResponse(maintenancePageHtml({ endsAt, testSite }), {
+    status: 503,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Retry-After": String(retryAfterSeconds(endsAt, Date.now())),
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow",
+    },
+  });
 }
 
 export const config = {

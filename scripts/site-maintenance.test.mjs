@@ -5,6 +5,7 @@ import {
   countdownParts,
   maintenanceEndLabel,
   maintenanceEndsAt,
+  maintenancePageHtml,
   retryAfterSeconds,
   siteUnderMaintenance,
 } from "../src/lib/site-maintenance.ts";
@@ -36,6 +37,10 @@ test("the countdown splits the time left and stops at zero", () => {
   assert.deepEqual(countdownParts(end, end + 86400000), { days: 0, hours: 0, minutes: 0, seconds: 0, done: true });
 });
 
+test("the end time is written in Harare time", () => {
+  assert.equal(maintenanceEndLabel(end), "Monday 4 January 2027 at 08:00");
+});
+
 test("Retry-After is the time left and never under five minutes", () => {
   assert.equal(retryAfterSeconds(end, end - 3600000), 3600);
   assert.equal(retryAfterSeconds(end, end - 1000), 300);
@@ -43,6 +48,21 @@ test("Retry-After is the time left and never under five minutes", () => {
   assert.equal(retryAfterSeconds(null, end), 300);
 });
 
-test("the end time is written in Harare time", () => {
-  assert.equal(maintenanceEndLabel(end), "Monday 4 January 2027 at 08:00");
+test("the maintenance page stands alone and counts down to the end time", () => {
+  const html = maintenancePageHtml({ endsAt: end, testSite: true });
+  assert.match(html, /^<!DOCTYPE html>/);
+  assert.match(html, /We are under maintenance/);
+  assert.match(html, /The RightProperty365 test site is closed/);
+  assert.match(html, /Monday 4 January 2027 at 08:00<\/time> \(Harare time\)/);
+  assert.ok(html.includes("var end = " + end + ";"));
+  assert.match(html, /noindex, nofollow/);
+  // Nothing of the site is loaded: no build files, no stylesheets, no API.
+  assert.doesNotMatch(html, /_next\/|<link rel="stylesheet"|https?:\/\//);
+});
+
+test("without a readable end time the page has no countdown", () => {
+  const html = maintenancePageHtml({ endsAt: null, testSite: false });
+  assert.match(html, /RightProperty365 is closed/);
+  assert.match(html, /We will be back shortly\./);
+  assert.doesNotMatch(html, /<script>|id="timer"/);
 });
