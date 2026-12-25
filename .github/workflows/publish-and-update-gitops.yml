@@ -87,6 +87,31 @@ jobs:
             NEXT_PUBLIC_API_URL=${{ env.NEXT_PUBLIC_API_URL }}
             NEXT_PUBLIC_SITE_URL=${{ env.NEXT_PUBLIC_SITE_URL }}
             NEXT_PUBLIC_MAINTENANCE_UNTIL=${{ env.NEXT_PUBLIC_MAINTENANCE_UNTIL }}
+      # Report only: known vulnerabilities with a fix are listed in the run's
+      # summary. The step never fails the build; read the list and update the
+      # base image or the dependency it names. The scanner image is pinned by digest.
+      - name: Scan the image for known vulnerabilities (report only)
+        continue-on-error: true
+        shell: bash
+        env:
+          IMAGE_REF: ${{ steps.config.outputs.image }}:${{ steps.config.outputs.tag }}
+          GRYPE_REGISTRY_AUTH_AUTHORITY: ghcr.io
+          GRYPE_REGISTRY_AUTH_USERNAME: ${{ github.actor }}
+          GRYPE_REGISTRY_AUTH_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          {
+            echo "### Image vulnerability scan (report only)"
+            echo
+            echo "Image: \`$IMAGE_REF\`. Only findings that have a fixed version are listed."
+            echo
+            echo '```'
+            docker run --rm \
+              -e GRYPE_REGISTRY_AUTH_AUTHORITY -e GRYPE_REGISTRY_AUTH_USERNAME -e GRYPE_REGISTRY_AUTH_PASSWORD \
+              anchore/grype:v0.124.0@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77 \
+              "registry:$IMAGE_REF" --only-fixed -o table 2>&1 | tail -n 200 || echo "The scan did not run."
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Checkout GitOps repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:

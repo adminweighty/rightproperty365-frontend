@@ -1,7 +1,9 @@
 # syntax=docker/dockerfile:1
 # Multi-stage, non-root image for the Next.js standalone server.
-# Pin the base image by digest in CI before promoting to staging/production.
-ARG NODE_VERSION=24-alpine
+# The base image is pinned by digest, so every build starts from the same
+# bytes. To take a newer Node image: `docker buildx imagetools inspect
+# node:24-alpine`, and put its digest here (looked up 25 Dec 2026).
+ARG NODE_VERSION=24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
 
 FROM node:${NODE_VERSION} AS deps
 WORKDIR /app
