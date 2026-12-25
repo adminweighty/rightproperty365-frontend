@@ -257,6 +257,8 @@ export type AccountDeleted = {
   listings_withdrawn: number;
   listings_unassigned: number;
   subscriptions_cancelled: number;
+  /** The record of the deletion (API 0.73.0): its reference opens `/account-deletion/<reference>`. */
+  deletion_request?: { reference: string; status: string };
 };
 
 /**

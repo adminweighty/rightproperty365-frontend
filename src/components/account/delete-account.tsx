@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { RequireAuth } from "@/components/auth/require-auth";
+import { DeletionRequestPanel } from "@/components/account/deletion-request-panel";
 import { BackLink } from "@/components/portal/portal-ui";
 import { Alert } from "@/components/ui/alert";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -82,7 +83,9 @@ function Form({ user }: { user: User }) {
     const answer = await deleteMe(password);
     setBusy(false);
     if (answer.ok) {
-      router.replace("/account/deleted");
+      // The reference opens the status page later, without an account (API 0.73.0).
+      const reference = answer.data.deletion_request?.reference;
+      router.replace(reference ? `/account/deleted?reference=${encodeURIComponent(reference)}` : "/account/deleted");
       // The API already cleared the session cookie: this only resets the page's state.
       void signOut().catch(() => undefined);
       return;
@@ -177,7 +180,10 @@ function Form({ user }: { user: User }) {
   );
 }
 
-/** `/account/delete`: the person deletes their own account (DELETE /v1/me, API 0.25.0). */
+/**
+ * `/account/delete`: the person deletes their own account (DELETE /v1/me, API
+ * 0.25.0), or asks us to when they cannot (a tracked request, API 0.73.0).
+ */
 export function DeleteAccount() {
   return (
     <RequireAuth>
@@ -196,6 +202,7 @@ export function DeleteAccount() {
             <Consequences />
             <Form user={user} />
           </Card>
+          {user.platform_roles.length === 0 && <DeletionRequestPanel />}
         </>
       )}
     </RequireAuth>
