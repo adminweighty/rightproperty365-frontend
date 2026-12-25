@@ -2,7 +2,7 @@
 // code checks and the request-list filters. Run with `npm test`.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { actionHref, counterHref, landingPath, safeNextPath, targetHref, TARGET_PATHS } from "../src/lib/portal.ts";
+import { actionHref, counterHref, landingPath, safeNextPath, targetHref, TARGET_PATHS, visibleNav } from "../src/lib/portal.ts";
 
 test("listing counters and the listing action open the manager filtered", () => {
   assert.equal(counterHref({ key: "listings.status.CHANGES_REQUESTED", target: "listings" }), "/agent/listings?status=CHANGES_REQUESTED");
@@ -199,4 +199,17 @@ test("report exports: CSV cells are quoted and can never run as a formula", () =
   assert.equal(toCsv([["Day", "Views"], ["2026-12-01", 7]]), "Day,Views\r\n2026-12-01,7\r\n");
   assert.equal(fileSlug("Listing analytics 2026-11-02 to 2026-12-01"), "listing-analytics-2026-11-02-to-2026-12-01");
   assert.equal(fileSlug("///"), "report");
+});
+
+test("a navigation shows each role its own groups only (FR-046)", () => {
+  const groups = [
+    { label: "Reviews", items: [{ href: "/a", roles: ["MODERATOR"] }, { href: "/b", roles: ["CONTENT_ADMIN", "MODERATOR"] }] },
+    { label: "Finance", items: [{ href: "/c", roles: ["FINANCE_ADMIN"] }] },
+    { label: "Content", items: [{ href: "/d", roles: ["CONTENT_ADMIN"] }] },
+    { label: "Yours", items: [{ href: "/e" }] },
+  ];
+  const navOf = (role) => visibleNav(groups, (roles) => roles.includes(role)).map((g) => `${g.label}:${g.items.map((i) => i.href).join("")}`);
+  assert.deepEqual(navOf("FINANCE_ADMIN"), ["Finance:/c", "Yours:/e"]);
+  assert.deepEqual(navOf("CONTENT_ADMIN"), ["Reviews:/b", "Content:/d", "Yours:/e"]);
+  assert.deepEqual(navOf("MODERATOR"), ["Reviews:/a/b", "Yours:/e"]);
 });

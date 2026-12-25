@@ -168,3 +168,16 @@ export function landingPath(scope: "customer" | "admin", next: string | null | u
   }
   return safe ?? "/dashboard";
 }
+
+/**
+ * The navigation groups a person may open: an item without `roles` is for
+ * everyone; a group with no item left is dropped (FR-046).
+ */
+export function visibleNav<Role, Item extends { roles?: readonly Role[] }>(
+  groups: readonly { label: string; items: Item[] }[],
+  has: (roles: readonly Role[]) => boolean,
+): { label: string; items: Item[] }[] {
+  return groups
+    .map((group) => ({ label: group.label, items: group.items.filter((item) => !item.roles || has(item.roles)) }))
+    .filter((group) => group.items.length > 0);
+}

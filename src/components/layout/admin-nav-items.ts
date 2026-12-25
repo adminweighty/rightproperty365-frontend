@@ -18,20 +18,28 @@ import {
   REFERENCE_ROLES,
   REPORT_ROLES,
   REVIEW_MODERATION_ROLES,
+  ROUTING_EXCEPTION_ROLES,
   SIGNING_OVERSIGHT_ROLES,
   SUBSCRIPTION_READ_ROLES,
   TAX_RULE_ROLES,
   USER_READ_ROLES,
+  VERIFICATION_ROLES,
   type PlatformRole,
   type User,
 } from "@/lib/api/auth";
 import { ASSIST_ROLES } from "@/lib/api/assisted";
+import { visibleNav } from "@/lib/portal";
 
 /**
  * The portals' navigation. First the administrator portal: what the header shows in place of
  * Buy, Rent and the rest once an administrator has signed in. Each page is
  * listed only for the roles the API lets in (no `roles`: every administrator).
  * Hiding a link is a convenience; the API decides on every request.
+ *
+ * FR-046: a Finance Administrator's work is the "Finance" group (with Reports
+ * and uploading a listing for an account), a Content Administrator's the
+ * "Content" group (with provider reviews); neither is shown a queue the API
+ * would refuse them.
  */
 export type AdminNavItem = { href: string; label: string; roles?: readonly PlatformRole[] };
 export type AdminNavGroup = { label: string; items: AdminNavItem[] };
@@ -42,14 +50,14 @@ const GROUPS: AdminNavGroup[] = [
   {
     label: "Reviews",
     items: [
-      { href: "/admin/verifications", label: "Verifications" },
-      { href: "/admin/listings", label: "Listing reviews" },
+      { href: "/admin/verifications", label: "Verifications", roles: VERIFICATION_ROLES },
+      { href: "/admin/listings", label: "Listing reviews", roles: LISTING_REVIEW_ROLES },
       { href: "/admin/developments", label: "Development reviews", roles: DEVELOPMENT_REVIEW_ROLES },
       { href: "/admin/listing-reports", label: "Reported listings", roles: LISTING_REVIEW_ROLES },
       { href: "/admin/reviews", label: "Provider reviews", roles: REVIEW_MODERATION_ROLES },
-      { href: "/admin/routing-exceptions", label: "Routing exceptions" },
+      { href: "/admin/routing-exceptions", label: "Routing exceptions", roles: ROUTING_EXCEPTION_ROLES },
       // Routed requests with no reply; the holder is reminded, then the owners are told (API 0.76.0).
-      { href: "/admin/unanswered-requests", label: "Unanswered requests" },
+      { href: "/admin/unanswered-requests", label: "Unanswered requests", roles: ROUTING_EXCEPTION_ROLES },
     ],
   },
   {
@@ -68,7 +76,7 @@ const GROUPS: AdminNavGroup[] = [
     ],
   },
   {
-    label: "Billing",
+    label: "Finance",
     items: [
       { href: "/admin/subscriptions", label: "Subscriptions", roles: SUBSCRIPTION_READ_ROLES },
       { href: "/admin/invoices", label: "Invoices", roles: SUBSCRIPTION_READ_ROLES },
@@ -79,9 +87,8 @@ const GROUPS: AdminNavGroup[] = [
     ],
   },
   {
-    label: "Setup",
+    label: "Content",
     items: [
-      { href: "/admin/markets", label: "Countries", roles: MARKET_ROLES },
       { href: "/admin/reference", label: "Reference data", roles: REFERENCE_ROLES },
       // The two levels of the Tradesmen directory (API 0.68.0) are reference sets like any other.
       { href: "/admin/reference?set=service_categories", label: "Tradesmen categories", roles: REFERENCE_ROLES },
@@ -89,6 +96,10 @@ const GROUPS: AdminNavGroup[] = [
       { href: "/admin/legal", label: "Legal documents", roles: LEGAL_ADMIN_ROLES },
       { href: "/admin/lease-templates", label: "Lease templates", roles: LEASE_TEMPLATE_ROLES },
     ],
+  },
+  {
+    label: "Setup",
+    items: [{ href: "/admin/markets", label: "Countries", roles: MARKET_ROLES }],
   },
   {
     label: "Insights",
@@ -105,10 +116,7 @@ const GROUPS: AdminNavGroup[] = [
 
 /** The groups this administrator can open; a group with no page left is dropped. */
 export function adminNavFor(user: User): AdminNavGroup[] {
-  return GROUPS.map((group) => ({
-    label: group.label,
-    items: group.items.filter((item) => !item.roles || hasPlatformRole(user, item.roles)),
-  })).filter((group) => group.items.length > 0);
+  return visibleNav<PlatformRole, AdminNavItem>(GROUPS, (roles) => hasPlatformRole(user, roles));
 }
 
 /**
