@@ -1,4 +1,5 @@
 import { apiFetch, apiFetchFile } from "@/lib/api/http";
+import type { ReportKpis } from "@/lib/report-kpis";
 
 /*
  * Reports (API 0.25.0): counts over a date range per market for
@@ -25,6 +26,8 @@ export type ReportSummary = {
   subscriptions: ReportSection;
   /** The payments administrators recorded, by the day they were received. */
   revenue: { currency_code: string; market_code: string | null; total: string; payments: number }[];
+  /** Relist rate, days published, expiries and invoices (API 0.82.0). Optional: an older API does not send it. */
+  kpis?: ReportKpis;
 };
 
 /** `from` and `to` are UTC days (YYYY-MM-DD), both included; `markets` country codes. */

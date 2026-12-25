@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card";
 import { Field, fieldDescribedBy, Input } from "@/components/ui/field";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { adminReportExport, adminReportSummary, type ReportExport, type ReportRange, type ReportSection, type ReportSummary } from "@/lib/api/admin-reports";
+import { kpiCsvRows, kpiTiles } from "@/lib/report-kpis";
 import {
   hasPlatformRole,
   PAYMENT_EXPORT_ROLES,
@@ -31,7 +32,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 type Country = { value: string; label: string; keywords?: string[] };
 
-type SectionKey = Exclude<keyof ReportSummary, "from" | "to" | "market_codes" | "revenue">;
+type SectionKey = Exclude<keyof ReportSummary, "from" | "to" | "market_codes" | "revenue" | "kpis">;
 
 const SECTIONS: { key: SectionKey; title: string; groupLabel: string; intro: string }[] = [
   { key: "new_users", title: "New accounts", groupLabel: "Role", intro: "By the role chosen. A person with several roles counts once per role. Administrators are not counted." },
@@ -163,6 +164,8 @@ function summaryCsv(summary: ReportSummary): CsvRow[] {
   }
   rows.push(["Money received", "Country", "Payments", "Total"]);
   for (const row of summary.revenue) rows.push([row.currency_code, row.market_code ?? "", row.payments, row.total]);
+  const figures = kpiCsvRows(summary.kpis);
+  if (figures.length > 0) rows.push([], ...figures);
   return rows;
 }
 
@@ -371,6 +374,29 @@ function Reports({ user, countries, roleLabels }: { user: User; countries: Count
                 </li>
               ))}
             </ul>
+
+            {kpiTiles(data.kpis).length > 0 && (
+              <section aria-labelledby="report-kpis">
+                <Card>
+                  <h2 id="report-kpis" className="text-2xl">
+                    Key figures
+                  </h2>
+                  <p className="mt-1 text-sm text-muted">
+                    How listings and invoices are doing. The expiries, relists and invoices issued and paid are of the days chosen;
+                    the median and the overdue invoices are as of now.
+                  </p>
+                  <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {kpiTiles(data.kpis).map((tile) => (
+                      <div key={tile.label} className="rounded-md border border-line p-4">
+                        <dt className="text-sm text-muted">{tile.label}</dt>
+                        <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink">{tile.value}</dd>
+                        <dd className="mt-1 text-sm text-muted">{tile.note}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </Card>
+              </section>
+            )}
 
             <section aria-labelledby="report-revenue">
               <Card>
